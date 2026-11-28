@@ -34,6 +34,13 @@ def test_save_preserves_extension(staging_dir):
     assert ref.endswith(".webp")
 
 
+def test_save_with_suffix_ignores_the_uploaded_name(staging_dir):
+    ref = staging_store.save(_upload(name="x.html"), suffix=".csv")
+
+    assert ref.endswith(".csv")
+    assert staging_store.exists(ref)
+
+
 def test_open_file_round_trips_bytes(staging_dir):
     ref = staging_store.save(_upload(b"round-trip"))
 
