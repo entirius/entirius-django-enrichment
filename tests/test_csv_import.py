@@ -91,6 +91,14 @@ def test_validate_tolerates_utf8_bom(staging_dir):
     assert types == ["fix-attribute", "translate"]
 
 
+@pytest.mark.parametrize("name", ["fields.csv", "x.html", "no-extension"])
+def test_validate_and_stage_stores_csv_extension_whatever_the_name(staging_dir, name):
+    ref, _ = csv_import.validate_and_stage(_csv(_GOOD, name=name))
+
+    assert ref.endswith(".csv")
+    assert [path.name for path in staging_dir.iterdir()] == [ref]
+
+
 # ── import_csv: group by type = N tasks ────────────────────────────────────────────────────────
 
 

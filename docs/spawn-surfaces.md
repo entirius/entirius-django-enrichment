@@ -43,7 +43,8 @@ ENT-S001,name,translate
 fit the pull model). The CSV above yields two tasks: `fix-attribute` (2 rows) and `translate` (1).
 All N tasks share **one** staged file; each streams only its own rows.
 
-**Streaming (no OOM).** The file is staged once in the bus's `staging_store`. The bus — not the
+**Streaming (no OOM).** The file is staged once in the bus's `staging_store`, always as `<uuid>.csv` whatever
+the uploaded file's name. The bus — not the
 adapter — parses it: `task_service.resolve_targets` reads the staged CSV line by line for
 `mode:csv`, filters to the task's `row_type`, and returns one page (`CSV_PAGE_SIZE`) of
 `{subject_ref, field}` at a time. The source adapter never imports `staging_store` (decision D1);

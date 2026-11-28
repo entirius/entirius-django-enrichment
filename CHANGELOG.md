@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- CSV import (`POST tasks/import-csv/`): the staged file is always stored with the `.csv` extension, whatever the
+  uploaded file is called (before, it kept the uploaded name's extension). Other staged files (media proposals) keep
+  the extension of their upload; the staging directory is unchanged.
+
 ## 2.5.0 — 2026-11-21
 
 ### Added
