@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.5.1 — 2026-11-29
+
+### Changed
+
+- A retention of 0 days keeps everything. `ENRICHMENT_RETENTION_DAYS = 0` (the beat task `enrichment.prune`) and
+  `prune_enrichment --days 0` used to delete every terminal proposal and every done task with their staged files and
+  undo anchors, and a negative value raised `ValueError`; now 0 or a negative value passed to `cleanup_service.prune`
+  deletes nothing and returns zero counts, so a setting of 0 turns pruning off instead of wiping finished work. The
+  command then prints that pruning is off, and a negative `--days` on the command line is a `CommandError`. Emptying
+  finished work on purpose now needs another route (a direct delete in the shell or SQL).
+- CSV import (`POST tasks/import-csv/`): the staged file is always stored with the `.csv` extension, whatever the
+  uploaded file is called (before, it kept the uploaded name's extension). Other staged files (media proposals) keep
+  the extension of their upload; the staging directory is unchanged.
+
 ## 2.5.0 — 2026-11-21
 
 ### Added

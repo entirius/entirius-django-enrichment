@@ -36,6 +36,9 @@ EXPECTED_HEADER = ("sku", "field", "type")
 # whole file (a 50k-row CSV must not OOM the web process — R3).
 CSV_PAGE_SIZE = 100
 
+# A staged CSV import is always stored as `.csv`, whatever the uploaded file's name.
+CSV_STAGED_SUFFIX = ".csv"
+
 
 def _max_bytes() -> int:
     return getattr(settings, "ENRICHMENT_MAX_CSV_BYTES", enrichment_settings.ENRICHMENT_MAX_CSV_BYTES)
@@ -92,7 +95,7 @@ def validate_and_stage(file) -> tuple[str, list[str]]:
         raise ValueError("CSV has a header but no data rows")
 
     file.seek(0)
-    ref = staging_store.save(file)
+    ref = staging_store.save(file, suffix=CSV_STAGED_SUFFIX)
     return ref, sorted(types)
 
 

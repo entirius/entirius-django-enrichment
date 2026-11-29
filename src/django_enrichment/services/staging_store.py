@@ -47,9 +47,14 @@ def _safe_path(ref: str) -> Path:
     return _root() / ref
 
 
-def save(file_obj) -> str:
-    """Persist an uploaded file and return its opaque ref. Extension preserved for content sniffing."""
-    suffix = Path(getattr(file_obj, "name", "") or "").suffix
+def save(file_obj, *, suffix: str | None = None) -> str:
+    """Persist an uploaded file and return its opaque ref.
+
+    The ref keeps the upload's extension (downstream content sniffing) unless `suffix` (with the dot) fixes it,
+    e.g. `.csv` for a CSV import whatever the uploaded name.
+    """
+    if suffix is None:
+        suffix = Path(getattr(file_obj, "name", "") or "").suffix
     ref = f"{uuid.uuid4().hex}{suffix}"
     dest = _safe_path(ref)
     file_obj.seek(0)

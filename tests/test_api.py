@@ -292,6 +292,16 @@ class TestCSVImport:
         assert len(rows) == 2  # the two fix-attribute rows, not the translate one
         assert {r["subject_ref"] for r in rows} == {"ENT-S001", "ENT-S002"}
 
+    def test_upload_named_html_is_staged_as_csv(self, admin_client, settings, tmp_path):
+        settings.ENRICHMENT_STAGING_DIR = str(tmp_path)
+        resp = admin_client.post(
+            IMPORT_CSV, {"file": _csv_upload(name="x.html"), "channel": "default", "language": "pl"}, format="multipart"
+        )
+
+        assert resp.status_code == 201
+        assert resp.json()["staged_file"].endswith(".csv")
+        assert [path.suffix for path in tmp_path.iterdir()] == [".csv"]
+
     def test_upload_without_file_is_400(self, admin_client):
         resp = admin_client.post(IMPORT_CSV, {"channel": "default", "language": "pl"}, format="multipart")
         assert resp.status_code == 400

@@ -24,7 +24,7 @@ So the bus keeps the binary in its **own** store (`services/staging_store.py`) u
 `staged_file` on `ContentProposal` holds the opaque ref. The store is a thin function module
 (`save` / `open_file` / `delete` / `exists`) over a filesystem root (`ENRICHMENT_STAGING_DIR`). The
 interface is the stable seam — an S3 backend can replace the body later (future finding). Refs are
-flat `<uuid>.<ext>` filenames; `open_file`/`delete`/`exists` reject any ref with a path separator or
+flat `<uuid>.<ext>` filenames (`<ext>` from the uploaded name; a CSV import is always `.csv`); `open_file`/`delete`/`exists` reject any ref with a path separator or
 `..` (traversal guard).
 
 ## Intake (multipart)

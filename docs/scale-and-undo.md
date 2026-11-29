@@ -113,11 +113,15 @@ Out-of-band and idempotent: a re-run finds nothing, `staging_store.delete` no-op
 and the adapter GC is reference-guarded — safe to run as often as you like.
 
 Run it manually with `python manage.py prune_enrichment` (`--days N` overrides the window for a
-one-off; `--days 0` prunes everything currently qualifying).
+one-off; `--days 0` prints that pruning is off and deletes nothing; a negative value is an error).
+
+**A retention of 0 switches pruning off.** `ENRICHMENT_RETENTION_DAYS = 0` and `--days 0` delete nothing: no
+proposals, tasks, staged files or undo anchors, so undo never expires by retention and storage is unbounded.
+Emptying finished work on purpose needs another route (a direct delete in the shell or SQL).
 
 | Setting | Default | Meaning |
 |---------|---------|---------|
-| `ENRICHMENT_RETENTION_DAYS` | `30` | Undo window = retention = storage upper bound (one knob). |
+| `ENRICHMENT_RETENTION_DAYS` | `30` | Undo window = retention = storage upper bound (one knob). `0` = pruning off, nothing deleted. |
 
 When `django-history` lands (deeper history, separate track), `X` can shrink — the bus only needs to
 keep undo alive for the single-level window.
