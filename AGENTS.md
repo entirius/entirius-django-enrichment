@@ -205,7 +205,7 @@ Read in `src/django_enrichment/settings.py`; all optional except `ENRICHMENT_ADA
 | `ENRICHMENT_PLAN_BATCH` / `_EVENTS_CAP` / `_CONSUME_MAX_UNITS` | `200` / `20` / `10` | units per insert, events kept per unit, units per consume run |
 | `ENRICHMENT_QUEUE_MAX_SUBJECTS` | `500` | most subjects of one run (list scope refused at spawn, planner caps all scopes) |
 | `ENRICHMENT_TASK_MAX_COST_USD` | `"5.00"` | a task at this cost stops (queued units cancelled, notification) |
-| `ENRICHMENT_RETENTION_DAYS` | `30` | undo window = retention |
+| `ENRICHMENT_RETENTION_DAYS` | `30` | undo window = retention; `0` = pruning off (nothing deleted, undo never expires, storage unbounded) |
 | `ENRICHMENT_COMFYUI_URL` / `_TIMEOUT_S` | `""` / `180` | ComfyUI of the `comfy` kind (blank = off) and how long one prompt may take |
 | `ENRICHMENT_MAX_CSV_BYTES` | 10 MB | CSV import size cap |
 | `ENRICHMENT_SPAWN_DEFAULT_LIMIT` | `200` | gap-task budget when a rule sets no `limit` |
