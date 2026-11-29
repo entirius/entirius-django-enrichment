@@ -15,6 +15,9 @@ only when nothing else references it — SHA1 dedup is shared). `pending` is nev
 live review work. After `X` days undo expires and the way back is gone — the live value stays in the
 source module, which is the point.
 
+A retention of 0 (or less) switches pruning off: nothing is deleted, undo anchors and staged files are kept and
+storage is unbounded. Emptying finished work on purpose needs another route (a direct delete in the shell or SQL).
+
 Module-agnostic (decision D1): the anchor GC is delegated to `adapter.release_undo_anchor` via the
 registry — no `if target_module == "pim"` here, no knowledge of `Picture`. Idempotent and re-run
 safe: a second pass finds nothing, `staging_store.delete` no-ops on a missing ref, and the adapter's
@@ -135,15 +138,24 @@ def _drop_unreferenced_csv_files(refs: list[str]) -> int:
     return deleted
 
 
+def _counts(*, retention_days: int, **done: int) -> dict[str, int]:
+    """The prune result: every count key, 0 unless given."""
+    zeros = dict.fromkeys(
+        ("deleted_proposals", "deleted_tasks", "pictures_gc", "staged_deleted", "csv_staged_deleted"), 0
+    )
+    return {**zeros, **done, "retention_days": retention_days}
+
+
 def prune(days: int | None = None) -> dict[str, int]:
     """Delete terminal proposals + done tasks older than `days`, GC their anchors and staged files.
 
-    `days` defaults to `ENRICHMENT_RETENTION_DAYS`. `days=0` prunes everything currently qualifying.
-    Raises `ValueError` for a negative window. Returns counts for operator visibility / logs.
+    `days` defaults to `ENRICHMENT_RETENTION_DAYS`. A `days` of 0 or less means "keep everything": pruning is off,
+    nothing is touched (proposals, tasks, staged files, undo anchors) and every count is 0. Returns counts for
+    operator visibility / logs.
     """
     days = _retention_days() if days is None else days
-    if days < 0:
-        raise ValueError("days must be >= 0")
+    if days <= 0:
+        return _counts(retention_days=days)
     cutoff = timezone.now() - timedelta(days=days)
 
     aged = _aged_proposals(cutoff)
@@ -158,13 +170,13 @@ def prune(days: int | None = None) -> dict[str, int]:
     deleted_tasks, _ = done_aged.delete()
     csv_staged_deleted = _drop_unreferenced_csv_files(csv_refs)
 
-    counts = {
-        "deleted_proposals": deleted_proposals,
-        "deleted_tasks": deleted_tasks,
-        "pictures_gc": pictures_gc,
-        "staged_deleted": staged_deleted,
-        "csv_staged_deleted": csv_staged_deleted,
-        "retention_days": days,
-    }
+    counts = _counts(
+        deleted_proposals=deleted_proposals,
+        deleted_tasks=deleted_tasks,
+        pictures_gc=pictures_gc,
+        staged_deleted=staged_deleted,
+        csv_staged_deleted=csv_staged_deleted,
+        retention_days=days,
+    )
     _logger.info("enrichment prune: %s", counts)
     return counts

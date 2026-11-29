@@ -9,9 +9,12 @@ without django-pim. Terminal records are backdated via `.update()` to bypass `au
 """
 
 from datetime import timedelta
+from io import StringIO
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.utils import timezone
 
 from django_enrichment.enums import ProposalStatus, TaskStatus
@@ -123,18 +126,6 @@ def test_prune_invokes_release_undo_anchor_for_picture_only(fake_adapter):
 
 
 @pytest.mark.django_db
-def test_prune_days_zero_deletes_everything_qualifying(fake_adapter):
-    _make(ProposalStatus.APPLIED.value, ref="A")
-    _make(ProposalStatus.REJECTED.value, ref="B")
-    pending = _make(ProposalStatus.PENDING.value, ref="C")
-
-    result = cleanup_service.prune(days=0)
-
-    assert result["deleted_proposals"] == 2  # applied + rejected (just created, < now)
-    assert ContentProposal.objects.filter(pk=pending.pk).exists()  # pending still spared
-
-
-@pytest.mark.django_db
 def test_prune_is_idempotent_on_rerun(fake_adapter):
     aged = _make(ProposalStatus.REJECTED.value)
     _backdate(aged, days=40)
@@ -146,10 +137,106 @@ def test_prune_is_idempotent_on_rerun(fake_adapter):
     assert second["deleted_proposals"] == 0  # nothing left, no error
 
 
+def _aged_work(settings, tmp_path):
+    """Aged finished work of every kind: applied picture (anchor + staged file), rejected text, done task."""
+    settings.ENRICHMENT_STAGING_DIR = str(tmp_path)
+    ref = staging_store.save(SimpleUploadedFile("x.png", b"binary-bytes", content_type="image/png"))
+    pic = _make(ProposalStatus.APPLIED.value, ref="PIC", kind="picture", staged=ref, snapshot={"sha1": "abc"})
+    txt = _make(ProposalStatus.REJECTED.value, ref="TXT")
+    _backdate(pic, txt, days=400)
+    task = EnrichmentTask.objects.create(type="translate", status=TaskStatus.DONE.value)
+    EnrichmentTask.objects.filter(pk=task.pk).update(modified_at=timezone.now() - timedelta(days=400))
+    return ref, pic, task
+
+
+def _assert_all_kept(fake_adapter, ref, pic, task):
+    assert ContentProposal.objects.count() == 2
+    assert EnrichmentTask.objects.filter(pk=task.pk).exists()
+    assert staging_store.exists(ref)
+    assert fake_adapter.released() == []
+
+
 @pytest.mark.django_db
-def test_prune_negative_days_raises(fake_adapter):
-    with pytest.raises(ValueError, match="days must be >= 0"):
-        cleanup_service.prune(days=-1)
+@pytest.mark.parametrize("days", [0, -1])
+def test_prune_zero_or_negative_days_deletes_nothing(fake_adapter, settings, tmp_path, days):
+    ref, pic, task = _aged_work(settings, tmp_path)
+
+    result = cleanup_service.prune(days=days)
+
+    assert result == {
+        "deleted_proposals": 0,
+        "deleted_tasks": 0,
+        "pictures_gc": 0,
+        "staged_deleted": 0,
+        "csv_staged_deleted": 0,
+        "retention_days": days,
+    }
+    _assert_all_kept(fake_adapter, ref, pic, task)
+
+
+@pytest.mark.django_db
+def test_prune_setting_zero_deletes_nothing(fake_adapter, settings, tmp_path):
+    settings.ENRICHMENT_RETENTION_DAYS = 0
+    ref, pic, task = _aged_work(settings, tmp_path)
+
+    result = cleanup_service.prune()
+
+    assert result["deleted_proposals"] == 0
+    assert result["retention_days"] == 0
+    _assert_all_kept(fake_adapter, ref, pic, task)
+
+
+@pytest.mark.django_db
+def test_beat_task_with_setting_zero_deletes_nothing(fake_adapter, settings, tmp_path):
+    from django_enrichment.tasks.cleanup import prune_task
+
+    settings.ENRICHMENT_RETENTION_DAYS = 0
+    ref, pic, task = _aged_work(settings, tmp_path)
+
+    result = prune_task()
+
+    assert result["deleted_proposals"] == 0
+    assert result["deleted_tasks"] == 0
+    _assert_all_kept(fake_adapter, ref, pic, task)
+
+
+@pytest.mark.django_db
+def test_command_days_zero_says_pruning_is_off(fake_adapter, settings, tmp_path):
+    ref, pic, task = _aged_work(settings, tmp_path)
+    out = StringIO()
+
+    call_command("prune_enrichment", "--days", "0", stdout=out)
+
+    assert out.getvalue().strip() == "Pruning is off for a retention of 0 days: nothing deleted."
+    _assert_all_kept(fake_adapter, ref, pic, task)
+
+
+@pytest.mark.django_db
+def test_command_setting_zero_says_pruning_is_off(fake_adapter, settings):
+    settings.ENRICHMENT_RETENTION_DAYS = 0
+    out = StringIO()
+
+    call_command("prune_enrichment", stdout=out)
+
+    assert "Pruning is off" in out.getvalue()
+
+
+@pytest.mark.django_db
+def test_command_negative_days_is_command_error(fake_adapter):
+    with pytest.raises(CommandError, match="--days must be >= 0"):
+        call_command("prune_enrichment", "--days", "-1")
+
+
+@pytest.mark.django_db
+def test_command_positive_days_prunes_aged_work(fake_adapter):
+    aged = _make(ProposalStatus.REJECTED.value)
+    _backdate(aged, days=40)
+    out = StringIO()
+
+    call_command("prune_enrichment", "--days", "30", stdout=out)
+
+    assert "Prune complete" in out.getvalue()
+    assert not ContentProposal.objects.filter(pk=aged.pk).exists()
 
 
 @pytest.mark.django_db

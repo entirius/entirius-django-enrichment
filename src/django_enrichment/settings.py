@@ -39,7 +39,8 @@ ENRICHMENT_CELERY_QUEUE = getattr(settings, "ENRICHMENT_CELERY_QUEUE", "enrichme
 # upper bound. The daily beat (`tasks/cleanup.prune_task`) prunes settled proposals + done tasks
 # older than this many days, drops their staged binaries, and GCs the displaced PIM `Picture` (the
 # undo anchor) once nothing else references it. After X days undo expires; the live value stays in
-# the source module (that's content). Read at call time, same as the settings above.
+# the source module (that's content). 0 switches pruning off (nothing deleted, anchors and staged files kept,
+# storage unbounded). Read at call time, same as the settings above.
 ENRICHMENT_RETENTION_DAYS = getattr(settings, "ENRICHMENT_RETENTION_DAYS", 30)
 
 # CSV import spawn (etap-11). Hard cap rejected at upload — format is validated, SKU existence is
