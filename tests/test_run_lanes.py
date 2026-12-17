@@ -5,6 +5,7 @@
 """Run lanes (plan 22): routing per lane, size default, the run-now cap, in-flight dedupe, queue position."""
 
 import pytest
+from django.core.cache import cache
 
 from django_enrichment.enums import TaskStatus
 from django_enrichment.models import EnrichmentTask
@@ -65,8 +66,13 @@ class TestRouting:
         sent = []
         monkeypatch.setattr(revise_tasks.revise_task, "apply_async", lambda args, queue: sent.append(queue))
         monkeypatch.setattr(revise_batch_service, "_pending", lambda task: EnrichmentTask.objects.all())
-        revise_batch_service.queue(EnrichmentTask.objects.create(type="pim.writer"), {"instruction": "Fix."})
-        assert sent == ["enrichment_interactive"]
+        task = EnrichmentTask.objects.create(type="pim.writer")
+        try:
+            revise_batch_service.queue(task, {"instruction": "Fix."})
+            assert sent == ["enrichment_interactive"]
+        finally:
+            # The mocked worker never releases this lock, and the next test can reuse the task ID.
+            cache.delete(revise_batch_service._lock_key(task.pk))
 
 
 class TestRunNowCap:

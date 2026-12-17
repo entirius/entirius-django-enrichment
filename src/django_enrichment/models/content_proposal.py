@@ -69,6 +69,9 @@ class ContentProposal(BaseModel):
     reviewed_by = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     reviewed_at = models.DateTimeField(null=True, blank=True)
     applied_at = models.DateTimeField(null=True, blank=True)
+    override_reason = models.CharField(max_length=500, null=True, blank=True)  # noqa: DJ001 — unset audit is null
+    override_by = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    override_at = models.DateTimeField(null=True, blank=True)
     reject_reason = models.CharField(max_length=512, blank=True, default="")
     # Operator rules for corrections of this proposal (≤ 20 strings, ≤ 200 chars — `rules_service`).
     rules = models.JSONField(default=list, blank=True)

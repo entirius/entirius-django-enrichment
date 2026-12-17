@@ -39,7 +39,7 @@ from django_enrichment.enums import REVISABLE_STATUSES
 from django_enrichment.kinds import extras
 from django_enrichment.kinds.field_limits import FieldLimit, configured
 from django_enrichment.models import ContentProposal, EnrichmentTask
-from django_enrichment.services import profile_service, proposal_scope, qa_numbers, worker_service
+from django_enrichment.services import profile_service, proposal_scope, qa_grounding, qa_numbers, worker_service
 from django_enrichment.services.revise_values import RevisionNotApplicableError
 
 _logger = logging.getLogger("process")
@@ -61,15 +61,23 @@ def text_of(value: dict) -> str | None:
     return value.get("text") if isinstance(value.get("text"), str) else None
 
 
-def check(proposal: ContentProposal, value: dict) -> list[dict]:
+def grounding_decision(proposal: ContentProposal, value: dict) -> qa_grounding.Decision:
+    return qa_grounding.evaluate(proposal, value, text_fields(value.get("data")))
+
+
+def check(proposal: ContentProposal, value: dict, *, decision: qa_grounding.Decision | None = None) -> list[dict]:
     """The warnings of `value` as a value of `proposal` (its channel's profile, its task's context)."""
+    decision = decision if decision is not None else grounding_decision(proposal, value)
+    grounding, covered = decision.warnings(), decision.covered_numbers
     if (text := text_of(value)) is None and not isinstance(value.get("data"), dict):
-        return []
+        return grounding[:MAX_WARNINGS]
     profile = profile_service.merged(proposal_scope.channel_of(proposal))
-    allowed = allowed_numbers(proposal, profile)
+    allowed = allowed_numbers(proposal, profile) | covered
     if text is not None:
-        return [*field_limit_warnings(proposal, text), *text_warnings(text, profile, allowed)][:MAX_WARNINGS]
-    return data_warnings(value["data"], _schema_of(proposal), profile, allowed)[:MAX_WARNINGS]
+        rules = [*field_limit_warnings(proposal, text), *text_warnings(text, profile, allowed)]
+    else:
+        rules = data_warnings(value["data"], _schema_of(proposal), profile, allowed)
+    return [*grounding, *rules][:MAX_WARNINGS]
 
 
 def data_warnings(data: dict, schema: dict, profile: dict, allowed: set[str]) -> list[dict]:
@@ -150,14 +158,39 @@ def recheck(proposal: ContentProposal) -> ContentProposal:
     """Recompute the current value's warnings onto the proposal and its latest revision.
     Raises `ValueError` (not revisable) or `RevisionNotApplicableError` (value changed meanwhile)."""
     value = proposal.proposed_value
-    return store(proposal, check(proposal, value), base_value=value)
+    return store(proposal, check(proposal, value), base_value=value, checked=qa_grounding.enabled(proposal))
+
+
+def has_no_evidence(warnings: list[dict]) -> bool:
+    return any(warning.get("code") == qa_grounding.NO_EVIDENCE for warning in warnings)
+
+
+def refresh_intake_warnings(proposal: ContentProposal) -> ContentProposal:
+    """Replay QA on the existing row without changing its value or review status."""
+    if not qa_grounding.enabled(proposal):
+        return proposal
+    with transaction.atomic():
+        locked = ContentProposal.objects.select_for_update().get(pk=proposal.pk)
+        # Terminal retention uses modified_at to age a reviewed proposal.
+        write_locked_warnings(locked, check(locked, locked.proposed_value), touch=False)
+    return locked
+
+
+def write_locked_warnings(proposal: ContentProposal, warnings: list[dict], *fields: str, touch: bool = True) -> None:
+    """Save QA on the locked proposal and keep its latest revision's warnings in sync."""
+    updates = ["warnings", "modified_at"] if touch else ["warnings"]
+    proposal.warnings = warnings
+    proposal.save(update_fields=[*updates, *fields])
+    if latest := proposal.revisions.order_by("-number").first():
+        latest.warnings = warnings
+        latest.save(update_fields=updates)
 
 
 def store(
     proposal: ContentProposal, warnings: list[dict], *, base_value: dict, checked: bool = False
 ) -> ContentProposal:
     """Save `warnings` (computed on `base_value`) on the proposal and its latest revision (they always agree).
-    `checked` = they include the checklist check (`standard_checked_at` = now); otherwise it is cleared.
+    `checked` marks an explicit checklist or structured grounding check; otherwise it is cleared.
 
     Row-locked like `revision_service.add_revision`: raises `ValueError` unless the proposal is still
     revisable, `RevisionNotApplicableError` when its value is no longer `base_value`."""
@@ -167,12 +200,8 @@ def store(
             raise ValueError(f"only pending or drifted proposals can be checked (status: {locked.status})")
         if locked.proposed_value != base_value:
             raise RevisionNotApplicableError("the value changed while the check was running")
-        locked.warnings = warnings
         locked.standard_checked_at = timezone.now() if checked else None
-        locked.save(update_fields=["warnings", "standard_checked_at", "modified_at"])
-        if latest := locked.revisions.order_by("-number").first():
-            latest.warnings = warnings
-            latest.save(update_fields=["warnings", "modified_at"])
+        write_locked_warnings(locked, warnings, "standard_checked_at")
     proposal.refresh_from_db()
     return proposal
 

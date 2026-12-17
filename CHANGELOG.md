@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.6.0 — 2026-12-17
+
+### Added
+
+- Variant grounding: proposal values are checked against exact variant evidence from
+  `ENRICHMENT_GROUNDING_SOURCES` providers — quantities in proposal text, nested data strings and
+  structured values. Providers can supply typed `quantities`, or use `ENRICHMENT_GROUNDING_UNITS`
+  for bare field values; cross-unit comparisons use the claim's decimal precision. With no source
+  providers configured, grounding is off (no behaviour change for existing installs).
+- `ENRICHMENT_GROUNDING_IDENTIFIERS` (default empty): regexes for catalogue model and part codes that
+  grounding treats as identifier claims; named groups are grounded on their own. `NUMBER_NOT_IN_FACTS`
+  (`qa_numbers.tokens()`) is unchanged by it.
+- `ENRICHMENT_GROUNDING_MODE` (`"enforce"` default, or `"report"`): in enforce mode automated
+  writes require evidence and a manual override requires an audited `override_reason`
+  (migration `0008`: `override_reason`, `override_by`, `override_at` on `ContentProposal`). In report mode warnings
+  are stored and apply is not blocked.
+- Read-only `enrichment_grounding_report` command: grounding verdicts as JSON lines
+  (`--ids`, `--status`, `--limit`).
+- Admin proposal detail, list and accept responses carry the override author's username as
+  `override_by`.
+- `make test-postgres`: a PostgreSQL test tier (`tests/postgres`, `tests/postgres_settings.py`)
+  for behaviour SQLite cannot show.
+
+### Fixed
+
+- Accept and intake replay refresh grounding against the current proposal value instead of a
+  stale verdict.
+- Review queue queries stay lockable on PostgreSQL (`select_for_update` no longer hits a nullable
+  outer join), and admin list responses still fetch override authors in the page query.
+- `test_run_lanes`: the revise-batch test releases the lock its mocked worker never frees, so a
+  reused task ID no longer fails the next test.
+
 ## 2.5.1 — 2026-11-29
 
 ### Changed

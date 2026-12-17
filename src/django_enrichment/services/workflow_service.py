@@ -205,7 +205,7 @@ def _auto_approve(proposal: ContentProposal, uid: str, key: str) -> None:
     from django_enrichment.services import apply_service  # local import: avoids service import cycle
 
     try:
-        apply_service.apply(proposal)
+        apply_service.apply(proposal, automated=True)
     except Exception:  # noqa: BLE001 — an opaque adapter write must not crash the runner
         _logger.exception("auto approval of step %r in run %s failed", key, uid)
         _mark_failed(uid, key)

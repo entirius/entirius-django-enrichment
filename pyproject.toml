@@ -1,6 +1,6 @@
 [project]
 name = "entirius-django-enrichment"
-version = "2.5.1"
+version = "2.6.0"
 description = "Content enrichment module for Entirius: proposals for descriptions, attributes, SEO and media with review and undo"
 keywords = ["django", "enrichment", "product-content", "review-workflow", "ecommerce", "entirius"]
 classifiers = [
@@ -35,7 +35,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev  = ["ruff", "pre-commit"]
-test = ["pytest", "pytest-django", "factory-boy", "respx>=0.21"]
+test = ["pytest", "pytest-django", "factory-boy", "respx>=0.21", "psycopg[binary]>=3.1", "dj-database-url>=2.0"]
 # Pillow only for the seed_demo_proposals command (lazy import — placeholder PNGs)
 demo = ["Pillow"]
 
@@ -77,7 +77,8 @@ quote-style = "double"
 DJANGO_SETTINGS_MODULE = "tests.settings"
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "--no-migrations"
+addopts = "--no-migrations --ignore=tests/postgres"
+markers = ["postgres: requires PostgreSQL to verify database behavior"]
 
 [tool.deptry]
 pep621_dev_dependency_groups = ["dev", "test"]

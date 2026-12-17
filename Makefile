@@ -1,4 +1,4 @@
-.PHONY: help install check fix test
+.PHONY: help install check fix test test-postgres
 .DEFAULT_GOAL := help
 
 help:  ## List targets
@@ -14,3 +14,5 @@ fix:  ## Auto-fix lint + format
 	uv run ruff format .
 test:  ## Test suite (pytest)
 	uv run pytest -x -q
+test-postgres:  ## PostgreSQL tier (needs DATABASE_URL or ENRICHMENT_TEST_DATABASE_URL)
+	uv run pytest -q --ds=tests.postgres_settings -m postgres tests/postgres

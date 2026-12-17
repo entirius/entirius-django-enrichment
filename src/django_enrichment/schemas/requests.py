@@ -14,7 +14,7 @@ import uuid
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StrictBool, field_validator
+from pydantic import BaseModel, Field, StrictBool, StringConstraints, field_validator
 
 
 class TaskSpawnRequest(BaseModel):
@@ -159,6 +159,9 @@ class ProposalAcceptRequest(BaseModel):
         description="Media: add next to the original or replace it; only a mode in the proposal's `apply_modes` "
         "is accepted. Blank = add",
         examples=["add"],
+    )
+    override_reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = Field(
+        None, description="Required in enforce mode to accept a proposal without exact-variant source evidence."
     )
 
 

@@ -21,11 +21,12 @@ import logging
 from django.contrib.auth.models import AbstractBaseUser
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
+from django.utils import timezone
 
 from django_enrichment.adapters import get_adapter
 from django_enrichment.enums import ApplyMode, ProposalStatus
 from django_enrichment.models import ContentProposal
-from django_enrichment.services import staging_store
+from django_enrichment.services import proposal_scope, qa_grounding, qa_service, staging_store
 
 _logger = logging.getLogger("process")
 
@@ -84,73 +85,144 @@ def _chosen_mode(proposal: ContentProposal, mode: str | None) -> str:
     return chosen
 
 
-def apply(
-    proposal: ContentProposal, *, user: AbstractBaseUser | None = None, mode: str | None = None
-) -> ContentProposal:
-    """Drift-check then write `proposed_value` through the target module's adapter.
+class GroundingOverrideRequired(ValueError):
+    """Manual acceptance needs an operator's reason for proceeding without exact evidence."""
 
-    `mode` (`add` | `replace`, default `add`) matters only for a proposal whose adapter offers `apply_modes`;
-    bulk callers never pass it, so a bulk accept always adds."""
-    from django_enrichment.services import proposal_service, workflow_service  # local: avoids import cycles
+
+def apply(
+    proposal: ContentProposal,
+    *,
+    user: AbstractBaseUser | None = None,
+    mode: str | None = None,
+    automated: bool = False,
+    override_reason: str | None = None,
+) -> ContentProposal:
+    """Recheck grounding under lock, then drift-check and write through the source adapter."""
+    from django_enrichment.services import workflow_service
 
     if proposal.status not in _APPLYABLE_STATUSES:
         raise ValueError(f"cannot apply proposal in status {proposal.status!r}")
-    chosen_mode = _chosen_mode(proposal, mode)
+    with transaction.atomic():
+        workflow_service.guard_apply(proposal)  # Run first, then proposal, as in workflow cancellation.
+        current = _lock_for_apply(proposal, automated)
+        override = _grounding_policy(current, user, automated, override_reason)
+        if not isinstance(override, ValueError):
+            result = _apply_value(current, user, mode)
+            if override and result.status == ProposalStatus.APPLIED.value:
+                _record_override(result, user, override)
+            if result is not proposal:
+                proposal.refresh_from_db()
+    if isinstance(override, ValueError):
+        raise override  # Commit refreshed QA warnings even when the adapter write was refused.
+    if result.status == ProposalStatus.APPLIED.value:
+        _clean_staging(result)
+    return proposal
 
-    adapter = get_adapter(proposal.target_module)
+
+def _lock_for_apply(proposal: ContentProposal, automated: bool) -> ContentProposal:
+    locked = ContentProposal.objects.select_for_update().get(pk=proposal.pk)
+    if locked.status != proposal.status:
+        raise ValueError(f"proposal changed meanwhile: it is {locked.status} now")
+    target_fields = ("target_module", "target_kind", "subject_ref", "target_locator")
+    if any(getattr(locked, field) != getattr(proposal, field) for field in target_fields):
+        raise ValueError("proposal target changed meanwhile")
+    if qa_grounding.enabled(locked):
+        return locked
+    if automated and locked.proposed_value != proposal.proposed_value:
+        raise ValueError("proposal changed while preparing automated apply")
+    return proposal
+
+
+def _grounding_policy(
+    proposal: ContentProposal, user: AbstractBaseUser | None, automated: bool, override_reason: str | None
+) -> str | ValueError | None:
+    decision = qa_service.grounding_decision(proposal, proposal.proposed_value)
+    if decision.verdict == "not_enabled":
+        return None
+    grounding_mode = qa_grounding.mode()
+    _log_grounding(proposal, decision, grounding_mode, automated, user)
+    qa_service.write_locked_warnings(proposal, qa_service.check(proposal, proposal.proposed_value, decision=decision))
+    reason = "" if automated else (override_reason or "").strip()
+    if len(reason) > 500:
+        return ValueError("The grounding override reason must be at most 500 characters.")
+    if decision.verdict == qa_grounding.NO_EVIDENCE and grounding_mode == "enforce":
+        if automated:
+            return ValueError("This proposal has no exact-variant source evidence. Review it manually.")
+        if not reason:
+            return GroundingOverrideRequired(
+                "An override reason is required to apply without exact-variant source evidence."
+            )
+    if reason and (grounding_mode == "report" or decision.verdict == qa_grounding.NO_EVIDENCE):
+        return reason
+    return None
+
+
+def _record_override(proposal: ContentProposal, user: AbstractBaseUser | None, reason: str) -> None:
+    proposal.override_reason, proposal.override_by, proposal.override_at = reason, user, timezone.now()
+    proposal.save(update_fields=["override_reason", "override_by", "override_at", "modified_at"])
+
+
+def _log_grounding(proposal, decision, mode, automated, user) -> None:
+    event = {
+        "proposal_id": proposal.pk,
+        "target_module": proposal.target_module,
+        "subject_ref": proposal.subject_ref,
+        "channel": proposal_scope.channel_of(proposal),
+        "field": qa_grounding.field_of(proposal),
+        "unmatched": [claim.label for claim in decision.unmatched],
+        "verdict": decision.verdict,
+        "mode": mode,
+        "automated": automated,
+        "user_id": getattr(user, "pk", None),
+    }
+    _logger.info("enrichment grounding decision %s", event, extra={"grounding_decision": event})
+
+
+def _read_current(adapter, proposal: ContentProposal) -> dict:
     try:
-        live = adapter.read_current(
+        return adapter.read_current(
             subject_ref=proposal.subject_ref, target_kind=proposal.target_kind, target_locator=proposal.target_locator
         )
     except ObjectDoesNotExist as exc:
         raise _target_missing_error(proposal) from exc
 
+
+def _apply_value(proposal: ContentProposal, user: AbstractBaseUser | None, mode: str | None) -> ContentProposal:
+    from django_enrichment.services import proposal_service, workflow_service
+
+    chosen_mode = _chosen_mode(proposal, mode)
+    adapter = get_adapter(proposal.target_module)
+    live = _read_current(adapter, proposal)
     if proposal.status == ProposalStatus.PENDING.value and live != proposal.current_snapshot:
-        # Drift detected — bus refuses to clobber. Operator re-confirms via the CMS view (etap-06).
         proposal.current_snapshot = live
         proposal.save(update_fields=["current_snapshot", "modified_at"])
         return proposal_service.transition_status(proposal, ProposalStatus.DRIFTED.value, user=user)
-
     if proposal.status == ProposalStatus.DRIFTED.value:
-        # Re-confirmed: snapshot the truth we are about to overwrite, then write.
         proposal.current_snapshot = live
         proposal.save(update_fields=["current_snapshot", "modified_at"])
-
-    # Atomic so the module write and the status flip commit together — a crash between them
-    # would leave the source mutated but the proposal still pending, risking a double-apply.
-    # (In-process adapters share this transaction; an adapter doing external non-DB writes
-    # cannot be rolled back — its own concern.)
-    with transaction.atomic():
-        # A workflow step's output: lock the run first and refuse a cancelled run / superseded output.
-        workflow_service.guard_apply(proposal)
-        proposal.apply_mode = chosen_mode
-        try:
-            outcome = adapter.apply(proposal)
-        except ObjectDoesNotExist as exc:
-            raise _target_missing_error(proposal) from exc
-        proposal.result_ref = _result_ref(outcome)
-        # Capture the post-write live value as the undo drift anchor (etap-09). Re-reading through the
-        # adapter (rather than assuming `proposed_value`) keeps this generic across target kinds — for a
-        # picture `proposed_value` never holds the resulting sha1, but `read_current` does. Undo later
-        # compares the live value against this; a mismatch means someone edited the target after us, so we
-        # refuse to clobber their change.
-        proposal.applied_snapshot = adapter.read_current(
-            subject_ref=proposal.subject_ref, target_kind=proposal.target_kind, target_locator=proposal.target_locator
-        )
-        proposal.save(update_fields=["applied_snapshot", "result_ref", "apply_mode", "modified_at"])
-        result = proposal_service.transition_status(proposal, ProposalStatus.APPLIED.value, user=user)
-        # A workflow step's output was approved → advance its run (same transaction: a failing next step
-        # rolls the approval back).
-        workflow_service.on_proposal_applied(result)
-
-    # The binary now lives in the target module (media — etap-08); drop the staged copy. The undo
-    # anchor is the OLD source object (e.g. PIM Picture), never this file. Outside the transaction
-    # (file ops aren't transactional) and best-effort — a stale staged file is harmless, cleaned by
-    # the etap-10 beat; failing the apply over it would be wrong (the write already committed).
-    # An artifact's bundle is read by a later step (compose takes the picked cover), so it stays until the prune.
-    if proposal.staged_file and proposal.target_kind != _ARTIFACT_KIND:
-        try:
-            staging_store.delete(proposal.staged_file)
-        except Exception:  # noqa: BLE001 — staged cleanup must never fail a committed apply
-            _logger.exception("staged-file cleanup failed for proposal %s", proposal.pk)
+    proposal.apply_mode = chosen_mode
+    _write_value(adapter, proposal)
+    result = proposal_service.transition_status(proposal, ProposalStatus.APPLIED.value, user=user)
+    workflow_service.on_proposal_applied(result)
     return result
+
+
+def _write_value(adapter, proposal: ContentProposal) -> None:
+    try:
+        proposal.result_ref = _result_ref(adapter.apply(proposal))
+    except ObjectDoesNotExist as exc:
+        raise _target_missing_error(proposal) from exc
+    # The post-write adapter value is the undo anchor, including when a media value becomes a digest.
+    proposal.applied_snapshot = _read_current(adapter, proposal)
+    proposal.save(update_fields=["applied_snapshot", "result_ref", "apply_mode", "modified_at"])
+
+
+def _clean_staging(proposal: ContentProposal) -> None:
+    # An artifact bundle is read by a later step and stays until the prune. Everything else is
+    # safe to delete here, after the write, since the displaced source object is the undo anchor.
+    if not proposal.staged_file or proposal.target_kind == _ARTIFACT_KIND:
+        return
+    try:
+        staging_store.delete(proposal.staged_file)
+    except Exception:  # noqa: BLE001 — staged cleanup must never fail a committed apply
+        _logger.exception("staged-file cleanup failed for proposal %s", proposal.pk)
