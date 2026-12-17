@@ -47,6 +47,41 @@ ENRICHMENT_ADAPTERS = {"pim": "django_pim.services.enrichment_adapter"}
 `ENRICHMENT_ADAPTERS` is the one setting a working installation needs; the other `ENRICHMENT_*` settings
 are listed with their defaults in https://github.com/entirius/entirius-django-enrichment/blob/develop/AGENTS.md (section Settings).
 
+For variant-aware QA, configure `ENRICHMENT_GROUNDING_SOURCES` with a dotted provider callable per
+target module. A provider reads verified source material for the exact subject and channel. It returns
+records with `subject_ref`, `channel`, `source_ref`, and `excerpt`, plus `field` for field-level claims
+or `featureset_idx` for classification evidence. An optional `quantities` list supplies typed values such as
+`[{"value": "48", "unit": "V"}]`. Use an empty excerpt for a quantity-only record. Providers must use
+source material independent of the proposed value.
+
+`ENRICHMENT_GROUNDING_CHANNELS` can limit each module to selected channels. Set
+`ENRICHMENT_GROUNDING_UNITS` by feature key to type a structured numeric value and bare evidence
+excerpts such as `Voltage: 48`. With no unit, a bare structured numeric value requires an exact number
+from the same subject, channel, and field. Grounding also checks quantities in proposal text and nested
+`data` strings. Cross-unit evidence is rounded to the precision of the claim after conversion. Same-unit
+matches are exact.
+
+`ENRICHMENT_GROUNDING_IDENTIFIERS` (default empty) is a list of regexes for the model and part codes of
+your catalogue, e.g. `[r"INR(?P<cell_format>18650|21700)-(?P<cell_model>[A-Z0-9]+)", r"XT(?:30|60|90)"]`.
+Grounding treats a whole match as an identifier claim that needs the same token in the evidence, instead
+of a number; a pattern's named groups are also grounded on their own. A number followed by a known unit
+(`qa_units`) is always a quantity, never an identifier. The setting affects grounding only:
+`NUMBER_NOT_IN_FACTS` warnings are the same with or without it.
+
+`ENRICHMENT_GROUNDING_MODE = "enforce"` is the default. Apply checks the current locked proposal against
+fresh evidence. A `NO_EVIDENCE` verdict blocks automated writes, and bulk selection skips rows with that
+warning. A manual accept requires an `override_reason` when evidence is missing. Supply it in the
+single-accept API body or in the Django admin action. The service trims the reason, limits it to 500
+characters, and records it with the operator and time as `override_reason`, `override_by_id`, and
+`override_at`. Proposal detail, list and accept responses also carry the read-only `override_by`: the
+operator's username, or `null` when no override happened. In `"report"` mode, warnings are still stored and grounding does not block apply.
+A reason supplied with a manual apply in report mode is recorded. Apply logs each enabled grounding
+decision on the `process` logger. With no source providers configured, grounding is off.
+
+Use `python manage.py enrichment_grounding_report --ids 12,13 --status pending --limit 100` to print
+current verdicts, unmatched claims, and evidence counts as JSON lines without saving QA or applying
+proposals. Both filters are optional and can be combined. The default limit is 100 rows.
+
 ## Quick start
 
 ```python

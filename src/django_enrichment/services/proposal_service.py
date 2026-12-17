@@ -27,7 +27,15 @@ from django_enrichment import settings as enrichment_settings
 from django_enrichment.adapters import get_adapter
 from django_enrichment.enums import PROPOSAL_STATUS_TRANSITIONS, ProposalStatus, RevisionAuthor
 from django_enrichment.models import ContentProposal, EnrichmentTask, compute_locator_hash
-from django_enrichment.services import apply_service, image_bundle, revision_service, staging_store, task_service
+from django_enrichment.services import (
+    apply_service,
+    image_bundle,
+    qa_grounding,
+    qa_service,
+    revision_service,
+    staging_store,
+    task_service,
+)
 
 _logger = logging.getLogger("process")
 
@@ -105,7 +113,7 @@ def intake(
     if external_ref:
         existing = ContentProposal.objects.filter(external_ref=external_ref).first()
         if existing is not None:
-            return existing
+            return qa_service.refresh_intake_warnings(existing)
 
     # Authoritative snapshot — never trust the worker's "before".
     current_snapshot = get_adapter(target_module).read_current(
@@ -356,7 +364,7 @@ def get_proposal(proposal_id: int) -> ContentProposal:
     """Fetch a proposal by pk. Raises `ValueError(... not found)` so the API maps it to 404 without
     importing the model into the view layer."""
     try:
-        return ContentProposal.objects.get(pk=proposal_id)
+        return ContentProposal.objects.select_related("override_by").get(pk=proposal_id)
     except ContentProposal.DoesNotExist as exc:
         raise ValueError(f"Proposal {proposal_id} not found") from exc
 
@@ -370,11 +378,15 @@ def update_value(
 
 
 def accept(
-    proposal: ContentProposal, *, user: AbstractBaseUser | None = None, mode: str | None = None
+    proposal: ContentProposal,
+    *,
+    user: AbstractBaseUser | None = None,
+    mode: str | None = None,
+    override_reason: str | None = None,
 ) -> ContentProposal:
     """Accept a single proposal — drift-aware write via the adapter; `mode` = add / replace (media, see
     `apply_service.apply_modes`)."""
-    return apply_service.apply(proposal, user=user, mode=mode)
+    return apply_service.apply(proposal, user=user, mode=mode, override_reason=override_reason)
 
 
 def reject(proposal: ContentProposal, reason: str, *, user: AbstractBaseUser | None = None) -> ContentProposal:
@@ -423,7 +435,7 @@ def apply_many(proposal_ids: list[int], *, user_id: int | None = None) -> dict[s
     failed: list[int] = []
     for proposal in ContentProposal.objects.filter(pk__in=proposal_ids).iterator():
         try:
-            result = apply_service.apply(proposal, user=user)
+            result = apply_service.apply(proposal, user=user, automated=True)
         except ValueError:
             # Status guard rejected an ineligible proposal (e.g. already applied on an idempotent
             # re-run) — benign, not an error. Bucket as failed but skip the traceback.
@@ -486,7 +498,12 @@ def bulk_accept(filters: dict[str, Any], *, user: AbstractBaseUser | None = None
     lists are populated for sync and null for async (the worker logs the canvas totals).
     """
     qs = list_for_review(**filters).filter(status=ProposalStatus.PENDING.value)
-    ids = list(qs.values_list("id", flat=True))
+    report_only = qa_grounding.mode() == "report"
+    ids = [
+        pk
+        for pk, warnings in qs.values_list("pk", "warnings").iterator()
+        if report_only or not qa_service.has_no_evidence(warnings)
+    ]
     user_id = getattr(user, "id", None)
 
     if len(ids) <= _async_threshold():

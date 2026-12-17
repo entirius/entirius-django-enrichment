@@ -302,7 +302,7 @@ class ProposalViewSet(viewsets.ViewSet):
             subject_ref=qp.get("subject_ref"),
             task_id=_parse_task_id(qp.get("task")),
             ordering=ordering,
-        )
+        ).select_related("override_by")
         paginator = AdminPageNumberPagination()
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response([_serialize(p) for p in page])
@@ -342,7 +342,9 @@ class ProposalViewSet(viewsets.ViewSet):
             raise_pydantic_as_drf(exc)
         proposal = _get_proposal_or_404(pk)
         try:
-            proposal = proposal_service.accept(proposal, user=request.user, mode=data.mode)
+            proposal = proposal_service.accept(
+                proposal, user=request.user, mode=data.mode, override_reason=data.override_reason
+            )
         except AnswersMissingError as exc:
             return _answers_missing(exc)
         except CoverNotChosenError as exc:

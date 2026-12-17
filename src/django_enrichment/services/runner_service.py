@@ -87,7 +87,7 @@ def _auto_apply(proposal: ContentProposal) -> None:
     for a person — logged, never a subject failure: the proposal itself is already taken."""
     try:
         with transaction.atomic():
-            apply_service.apply(proposal)
+            apply_service.apply(proposal, automated=True)
     except Exception:  # noqa: BLE001 — an opaque adapter write must not lose the subject's other drafts
         _logger.exception("auto apply of proposal %s failed; it waits for review", proposal.pk)
 
