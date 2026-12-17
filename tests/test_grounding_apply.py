@@ -130,6 +130,18 @@ def test_report_mode_applies_and_logs_each_unmatched_claim(settings, caplog, adm
 
 @pytest.mark.django_db
 @pytest.mark.usefixtures("fake_adapter", "grounding_provider")
+def test_report_is_the_default_mode(settings, admin_user):
+    """A host that configures sources but no mode is not blocked: enforce is opt-in."""
+    del settings.ENRICHMENT_GROUNDING_MODE
+    proposal = _missing_numeric_claim()
+    assert proposal_service.accept(proposal, user=admin_user).status == "applied"
+    proposal.refresh_from_db()
+    assert qa_service.has_no_evidence(proposal.warnings)
+    assert proposal.override_reason in (None, "")
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("fake_adapter", "grounding_provider")
 def test_report_mode_bulk_includes_warned_proposals(settings, admin_user):
     settings.ENRICHMENT_GROUNDING_MODE = "report"
     proposal = _missing_numeric_claim()

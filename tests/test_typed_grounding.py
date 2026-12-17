@@ -113,6 +113,7 @@ def grounding_provider(settings):
     settings.ENRICHMENT_GROUNDING_SOURCES = {"pim": f"{__name__}.source_for"}
     settings.ENRICHMENT_GROUNDING_UNITS = {"battery_voltage": "V", "age_range": "years"}
     settings.ENRICHMENT_GROUNDING_IDENTIFIERS = EXAMPLE_IDENTIFIERS
+    settings.ENRICHMENT_GROUNDING_MODE = "enforce"
 
 
 def intake(sku, value, *, feature_idx="battery_config", kind="attribute_value", external_ref=""):

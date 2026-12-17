@@ -68,13 +68,14 @@ of a number; a pattern's named groups are also grounded on their own. A number f
 (`qa_units`) is always a quantity, never an identifier. The setting affects grounding only:
 `NUMBER_NOT_IN_FACTS` warnings are the same with or without it.
 
-`ENRICHMENT_GROUNDING_MODE = "enforce"` is the default. Apply checks the current locked proposal against
+`ENRICHMENT_GROUNDING_MODE = "report"` is the default: warnings are stored and grounding does not block apply.
+Set `"enforce"` once your review UI can send an `override_reason`. In enforce mode apply checks the current locked proposal against
 fresh evidence. A `NO_EVIDENCE` verdict blocks automated writes, and bulk selection skips rows with that
 warning. A manual accept requires an `override_reason` when evidence is missing. Supply it in the
 single-accept API body or in the Django admin action. The service trims the reason, limits it to 500
 characters, and records it with the operator and time as `override_reason`, `override_by_id`, and
 `override_at`. Proposal detail, list and accept responses also carry the read-only `override_by`: the
-operator's username, or `null` when no override happened. In `"report"` mode, warnings are still stored and grounding does not block apply.
+operator's username, or `null` when no override happened.
 A reason supplied with a manual apply in report mode is recorded. Apply logs each enabled grounding
 decision on the `process` logger. With no source providers configured, grounding is off.
 
