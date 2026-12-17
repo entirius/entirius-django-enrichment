@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.6.1 — 2026-12-17
+
+### Changed
+
+- `ENRICHMENT_GROUNDING_MODE` defaults to `"report"`: grounding stores `NO_EVIDENCE` warnings and does not
+  block apply. `"enforce"` is opt-in, for a review UI that can send an `override_reason`; with 2.6.0's
+  `"enforce"` default a reviewer whose UI has no such field could not accept a proposal without evidence.
+
 ## 2.6.0 — 2026-12-17
 
 ### Added

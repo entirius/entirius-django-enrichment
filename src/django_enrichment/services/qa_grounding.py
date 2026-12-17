@@ -114,7 +114,7 @@ def enabled(proposal: ContentProposal) -> bool:
 
 
 def mode() -> str:
-    return "report" if getattr(settings, "ENRICHMENT_GROUNDING_MODE", "enforce") == "report" else "enforce"
+    return "enforce" if getattr(settings, "ENRICHMENT_GROUNDING_MODE", "report") == "enforce" else "report"
 
 
 def field_of(proposal: ContentProposal) -> str:
