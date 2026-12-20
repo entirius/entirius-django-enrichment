@@ -8,7 +8,7 @@ sidebar:
 ---
 
 :::caution[In development]
-The bus is built: models, service layer, the PIM adapter, the admin API, and the CMS review/spawn UI all exist. Still missing is the n8n worker that generates proposals — until it ships, proposals are created by hand (API/shell) for testing.
+The bus is built: models, service layer, the PIM adapter, the admin API, the CMS review/spawn UI, and the internal AI runner that generates proposals (a `Worker` with `mode=internal`). External workers such as n8n pull work units through the worker API (`docs/api.md` § Work queue).
 :::
 
 django-enrichment is a horizontal content-quality bus. It improves existing product content —

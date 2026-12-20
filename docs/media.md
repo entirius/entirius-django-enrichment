@@ -23,7 +23,7 @@ So the bus keeps the binary in its **own** store (`services/staging_store.py`) u
 
 `staged_file` on `ContentProposal` holds the opaque ref. The store is a thin function module
 (`save` / `open_file` / `delete` / `exists`) over a filesystem root (`ENRICHMENT_STAGING_DIR`). The
-interface is the stable seam — an S3 backend can replace the body later (future finding). Refs are
+interface is the stable seam — an S3 backend can replace the body later. Refs are
 flat `<uuid>.<ext>` filenames (`<ext>` from the uploaded name; a CSV import is always `.csv`); `open_file`/`delete`/`exists` reject any ref with a path separator or
 `..` (traversal guard).
 
@@ -44,7 +44,7 @@ same `enrichment_intake` scope as text intake.
 
 `current_snapshot` is read authoritatively from the adapter at intake (the displaced main, or `{}`).
 
-### Video (`target_kind="video"`, Amendment A1)
+### Video (`target_kind="video"`)
 
 `intake_media(..., target_kind="video")` accepts **mp4 only** (`ftyp` at offset 4, AVIF excluded) up to
 `ENRICHMENT_MAX_VIDEO_BYTES` (100 MB); any other `target_kind` is a `ValueError`. Only the internal
@@ -52,7 +52,7 @@ runner calls it today: the `video` kind returns a draft carrying `media_file` an
 through `intake_media` (locator `{channel}`, `proposed_value` `{preset, duration_s, aspect}`). The staged
 ref keeps the `.mp4` suffix, so `staged-file/` streams it as `video/mp4`.
 
-### Image processing (kind `image`, plan 25)
+### Image processing (kind `image`)
 
 The `image` kind sends one of the subject's pictures (`params.picture_ref`, blank = the one `list_pictures` marks
 main; read through the adapter extras `list_pictures` / `picture`) to the toolbox image job
@@ -82,7 +82,7 @@ reused `SupplierReview/GalleryModal` for fullscreen):
 In `django-pim` (`services/enrichment_adapter.py`), `op=replace_main`:
 
 1. `proposal.open_staged_file()` → the staged bytes (the adapter never imports the bus's
-   `staging_store`; the proposal carries its own opener — decision D1).
+   `staging_store`; the proposal carries its own opener).
 2. `product_picture_service.upload_picture(file)` — SHA1 dedup → `Picture`.
 3. Drop the old main `ProductPicture` link (the `Picture` row stays in the pool).
 4. `link_picture_to_product(..., picture_role="main", position=0, language_iso2=None,
@@ -92,7 +92,7 @@ One main per `(subject_ref, channel)`; languages ride in `alt_text_t9n` (link `l
 picture locator carries no language.
 
 `revert` (single-level undo): look the old `Picture` up by `current_snapshot["sha1"]` (still in the
-pool — GC is etap-10), drop the current main, re-link the old one. Empty snapshot → just drop the
+pool until the retention beat GC-s it), drop the current main, re-link the old one. Empty snapshot → just drop the
 current main.
 
 ## Lifecycle of the staged file
@@ -106,5 +106,5 @@ current main.
 
 ## Out of scope (future)
 
-`target_kind=gallery` (reorder manifest), `ProductVideo`, async mass apply of 10k+ (etap-09), GC of
-the orphaned old `Picture` (etap-10), S3 staging backend, operator-authored alt text in the CMS.
+`target_kind=gallery` (reorder manifest), `ProductVideo`, S3 staging backend, operator-authored alt text in the CMS.
+Async mass apply of 10k+ and the GC of the orphaned old `Picture` are built: [scale-and-undo.md](scale-and-undo.md).

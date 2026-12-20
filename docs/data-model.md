@@ -24,15 +24,15 @@ the size of the catalogue.
 | `lane` | Char | `now` (interactive Celery queue) \| `queue` (bulk queue, default); set at spawn by `lane_service.resolve` (migration `0013`). |
 | `requested_by` | FK User (SET_NULL) | Who spawned it. |
 | `counts` | JSON | Progress `{targets, proposed, applied, rejected}`. |
-| `cost_usd` / `cost_breakdown` / `cost_complete` | Decimal (null) / JSON / Bool | Cost ledger (contract A4 § 1), written only by `cost_service.charge`: sum of the costs the toolbox reported, per source `{completion, translate, seo, media}` (decimal strings); `cost_complete` turns false once a call reported no cost or failed after its request left. Null = nothing known — an unknown cost is never counted as 0. |
+| `cost_usd` / `cost_breakdown` / `cost_complete` | Decimal (null) / JSON / Bool | Cost ledger, written only by `cost_service.charge`: sum of the costs the toolbox reported, per source `{completion, translate, seo, media}` (decimal strings); `cost_complete` turns false once a call reported no cost or failed after its request left. Null = nothing known — an unknown cost is never counted as 0. |
 | `errors` | JSON | Why subjects failed: `[{subject_ref, code, error_id, message?, exception?}]`, first 20 (`task_service.ERRORS_CAP`). `code` = a stable code (toolbox error code, `TIMEOUT`, `PICTURE_UNREADABLE`, ... - `docs/api.md` § Failure codes) or `INTERNAL_ERROR`, never exception text; `error_id` finds the trace in the `process` log; `exception` (only with `INTERNAL_ERROR`) is the exception class name. |
 
-`in_progress` is a soft anti-dup marker (worker claimed it) — **not** a lease. No retry, dead-letter,
-DAG or priorities. The moment it needs those it's `django_workflows`, a separate module.
+The task itself carries no lease. After commit it is planned into `WorkUnit`s (see Work queue below): leases,
+attempts and retry backoff live on the unit, and the task status is derived from its units (`task_progress_service`).
 
 ## ContentProposal
 
-A row-per-field result with a **generic, module-agnostic target** (decision #11). The bus owns the
+A row-per-field result with a **generic, module-agnostic target**. The bus owns the
 shape; it never reads the content.
 
 | Group | Fields | Purpose |
@@ -44,7 +44,7 @@ shape; it never reads the content.
 | Cost | `cost_usd` (Decimal, null) | Cost of the toolbox call that produced the proposal, split evenly across that call's drafts; null = unknown. `ProposalRevision.cost_usd` is the cost of the completion behind a revision (revision 1 = the proposal's cost; user edits and restores have none). |
 
 | Result | `result_ref` | What applying it created when the adapter's `apply` returned `{"subject_ref"}` (a workflow document); blank otherwise. |
-| QA | `warnings` (JSON list) | QA warnings of the current value `[{code, message, span}]` (contract A4 § 4) — equal to the latest `ProposalRevision.warnings`; written by `revision_service` / `qa_service` only. |
+| QA | `warnings` (JSON list) | QA warnings of the current value `[{code, message, span}]` — equal to the latest `ProposalRevision.warnings`; written by `revision_service` / `qa_service` only. |
 
 ### `locator_hash` — why a column
 
@@ -71,7 +71,7 @@ pending ─┬─► applied
                       └─► rejected
 ```
 
-`drifted` (D2): on apply, the service re-checks `adapter.snapshot` against `current_snapshot`. If the
+`drifted`: on apply, the service re-checks `adapter.snapshot` against `current_snapshot`. If the
 live value changed since the proposal was made, it does **not** overwrite — it sets `drifted`, and
 the CMS shows a re-confirm view (proposed vs the *new* current). The operator confirms (→ applied) or
 rejects.
@@ -111,7 +111,7 @@ Sized for a million-row proposal table: task `(status, type)` + `batch_key`; pro
 `target_module` / `batch_id` / `external_ref`. No partitioning yet (deferred); `(status, applied_at)`
 keeps the cleanup beat and a future partition cheap.
 
-## Work queue (plan 23)
+## Work queue
 
 | Model | Key fields |
 |---|---|

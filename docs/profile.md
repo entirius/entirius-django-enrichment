@@ -1,6 +1,6 @@
 # Company profile and memory
 
-Contract A4 § 2 and § 3. The **profile** is what the company states about itself (brand, audience, facts, tone,
+The **profile** is what the company states about itself (brand, audience, facts, tone,
 language, rules); the **memory** is what the studio learned while working (SEO briefs, operator answers,
 suggestions waiting for the operator). Both reach every AI prompt; neither is ever edited by the model.
 
@@ -102,8 +102,8 @@ oversized first line is cut). Prompts use 3 000 characters (`seams.MEMORY_BUDGET
 |---|---|
 | `answer` | approving a workflow `questions` step — one general entry per answered question (`record_answers`) |
 | `rule_suggestion` | `POST proposals/{id}/rules/promote/` with `target: "profile"` — the profile itself is not edited |
-| `seo_brief` | the `seo_brief` augmentation (contract A4 § 5) via `remember`, 90 days, subject or category, per language (`data.language`; `docs/api.md` § Augmentations) |
-| `fact_suggestion` | QA "add to facts" (contract A4 § 4): `POST proposals/{id}/facts/suggest/` `{value, label?}` (`suggest_fact`) |
+| `seo_brief` | the `seo_brief` augmentation via `remember`, 90 days, subject or category, per language (`data.language`; `docs/api.md` § Augmentations) |
+| `fact_suggestion` | QA "add to facts": `POST proposals/{id}/facts/suggest/` `{value, label?}` (`suggest_fact`) |
 
 **Promotion** — `memory_promotion.promote(entry, target=None, user=None)`: `rule_suggestion` → `always_rules`
 (default) or `rules` (the entry's `data` must carry `pattern`; `flags`, `do`, `dont` optional); `fact_suggestion`

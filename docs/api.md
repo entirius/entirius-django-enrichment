@@ -10,7 +10,7 @@ in the services.
 
 Access areas: `enrichment.proposals` for tasks, proposals, corrections and templates; `enrichment.profile` for the
 company profile, memory and rule promotion; `enrichment.rules` for spawn rules. Templates stay in the proposals
-area by design (contract A3 § 4: operators maintain the presets they spawn from, and the list is read in the spawn
+area by design (operators maintain the presets they spawn from, and the list is read in the spawn
 dialog — an area is per route, so writes cannot be split from that read). Template `rules` / `params.prompt` reach
 only the tasks spawned from that template, never every prompt.
 
@@ -67,7 +67,7 @@ Error envelope `{error, message, debug_id, details}`, pagination `count/next/pre
 | `POST` | `proposals/bulk-reject/` | `proposal_service.bulk_reject` | Sync `.update()`. → `{rejected}` |
 | `POST` | `proposals/bulk-undo/` | `proposal_service.bulk_undo` | Single-level undo of the filtered APPLIED set; same sync/canvas routing. Drift-blocked items stay applied. → 200 `{mode, enqueued, reverted, blocked, failed}` |
 
-## Revisions and corrections (contract A3 § 1)
+## Revisions and corrections
 
 Every proposal carries a revision history (`ProposalRevision`, 1-based `number`); `proposed_value`
 always equals the latest revision — only `revision_service` writes both, in one transaction. Intake
@@ -92,7 +92,7 @@ lock: accepted/rejected meanwhile → 400; value edited meanwhile (PATCH, anothe
 Batch: each pending text proposal of the task gets one call; failures land in `task.errors`
 (`REVISION_NOT_APPLICABLE` or the toolbox code), counts `revised` / `failed`.
 
-## QA checks (contract A4 § 4)
+## QA checks
 
 Every revision of a `{"text"}` or `{"data"}` value (intake's revision 1, corrections, manual edits, restores) is
 checked by `qa_service.check`; the result is the revision's `warnings` and, for the latest revision, the proposal's
@@ -126,7 +126,7 @@ merged profile's `checklists.text` as instructions and the text as data, answer 
 they were computed on: a proposal no longer pending/drifted → 400, a value changed meanwhile → 422
 `REVISION_NOT_APPLICABLE` (nothing saved).
 
-## Generic kinds `write` / `pick` (contract A3 § 3)
+## Generic kinds `write` / `pick`
 
 Both use the adapter extras with fallbacks (`kinds/extras.py`): `describe_fields` (absent → no catalog:
 labels = keys, no limits), `channel_languages` (resolves `languages: ["*"]`; absent → subject error
@@ -170,7 +170,7 @@ for the content guidance; the range is the contract.
   (`source` = `worker:<key>@v<n>`) gets a `LIMIT` warning when it is outside, on intake and on every later revision
   (an operator's edit too), so the review shows a miss the rewrite left.
 
-## Augmentations (contract A4 § 5)
+## Augmentations
 
 An augmentation is a deterministic research step that runs before a kind's completion and adds a fenced data
 block to its prompt — the model never calls a tool itself. Registry: `register_augmentation(key, fn)` in
@@ -224,7 +224,7 @@ SEO `data` that does not fit the boundary models (`augmentations/seo_answers.py`
 no seed phrases → `SEO_BRIEF_NO_SEEDS`. Any other error (a misconfigured channel, a bug) reaches the runner as
 `INTERNAL_ERROR` with an error id. Tasks without the augmentation see remembered briefs in their `memory` block.
 
-## Templates (contract A3 § 4)
+## Templates
 
 `TaskTemplate` = a saved worker run: `params` (validated against the worker kind's `Params`, `channel`
 optional), `rules` (≤ 20 × ≤ 200 chars), `position`, `active`. `POST tasks/` with `template`: `type` = the
@@ -233,7 +233,7 @@ wins), `rules` = template rules + request rules, `params.template` keeps the key
 template, or an inactive worker → 400. Corrections read the template's current rules (proposal → template
 → worker) and promotion with `target: "template"` appends to them.
 
-## Run lanes (plan 22)
+## Run lanes
 
 Two Celery lanes for the internal runner: `now` → `ENRICHMENT_INTERACTIVE_QUEUE` (`enrichment_interactive`), `queue`
 → `ENRICHMENT_BULK_QUEUE` (`enrichment_bulk`; the host runs its worker with concurrency 1, so a bulk run never blocks
@@ -290,7 +290,7 @@ and `skipped_in_flight`.
   click) · 400 for a workflow step (`params.run`, or a `run:<uid>` subject — regenerate it in its run) · whatever a
   spawn refuses (400: run cap, params no longer valid for the worker).
 
-## Work queue: the worker pull API (plan 23)
+## Work queue: the worker pull API
 
 A task is planned into small `WorkUnit`s (`ENRICHMENT_UNIT_SIZE`, default 5 subjects) after commit; internal and
 external workers pull them the same way: **claim → (heartbeat) → complete | fail**. All endpoints are admin-only
@@ -331,7 +331,7 @@ proposals/` → `PATCH tasks/{id}/` done) still works but bypasses leases, retri
 **Gap-mode tasks** are re-planned by the queue: when a gap task's units run out, page 1 is resolved again and only
 subjects without a unit become new units; a task ends when nothing new appears.
 
-## Spawn rules (etap-13)
+## Spawn rules
 
 Operator config mapping a module quality check to a work-type — see `docs/spawn-surfaces.md`
 (§ Gap spawn) for semantics. `key` is the immutable identifier (slug); `check_key` is the
@@ -420,7 +420,7 @@ log. `message` is the toolbox's own capped reason; for a failure with no HTTP an
 
 Kind `comfy` has its own codes (`COMFYUI_*`, `COMFY_*`): `docs/comfy.md` § Failure codes.
 
-## Costs (contract A4 § 1)
+## Costs
 
 Post factum only — no estimates, no markup. Task responses carry `cost_usd` (sum of the known toolbox
 costs, null = none known), `cost_breakdown` (`{completion, translate, seo, media}`) and `cost_complete`
@@ -448,7 +448,7 @@ timeout, auth, a body that does not match) → 503 `AI_USAGE_UNAVAILABLE`, logge
 toolbox client needs `django_ai_tracker` among its tools (`bind_client_tools`, toolbox ≥ 0.4.0) and, for the cost,
 billing enabled on its channel; a key restricted to scopes needs `tracker.usage.read` and `tracker.billing.read`.
 
-## Accept / drift (D2)
+## Accept / drift
 
 `POST /proposals/{id}/accept/` routes through the drift-aware apply: it re-reads the live value and,
 if it diverged from the snapshot, flips the proposal to `drifted` (no write) for the operator to
@@ -456,7 +456,7 @@ re-confirm. No drift → the adapter writes and the proposal becomes `applied`. 
 same over a filtered `pending` set asynchronously (Celery); `bulk-reject/` is a synchronous
 `.update()`.
 
-**Apply mode (plan 25).** A proposal lists `apply_modes` — the ways its adapter can write it (optional adapter
+**Apply mode.** A proposal lists `apply_modes` — the ways its adapter can write it (optional adapter
 extra `apply_modes(*, target_kind, target_locator)`); `[]` = one fixed way. For a picture made from a product
 picture PIM offers `["add", "replace"]`. The accept body takes an optional `mode` (`add` | `replace`, default
 `add`); a mode the proposal does not offer → 400 and nothing is written. The choice is stored in `apply_mode`

@@ -1,6 +1,6 @@
 # Workflows, artifacts and the step kinds
 
-Contract A4 § 6. A workflow turns a short brief into a finished document through ordered steps with
+A workflow turns a short brief into a finished document through ordered steps with
 gates: ask the operator, draft, write meta, compose. Every step is an ordinary task of a template, every
 step output is an ordinary proposal — reviewed, corrected (revisions), approved — so the whole review
 toolbox works on workflow steps unchanged.
