@@ -96,7 +96,7 @@ def test_proposal_transition_allowed():
 
 
 def test_proposal_applied_only_reverts():
-    # Single-level undo (etap-09): applied has exactly one exit — reverted (terminal).
+    # Single-level undo: applied has exactly one exit — reverted (terminal).
     assert PROPOSAL_STATUS_TRANSITIONS[ProposalStatus.APPLIED.value] == frozenset({ProposalStatus.REVERTED.value})
     assert PROPOSAL_STATUS_TRANSITIONS[ProposalStatus.REVERTED.value] == frozenset()
 
@@ -113,7 +113,7 @@ def test_same_target_proposals_share_hash_and_coexist():
 
     assert first.locator_hash == second.locator_hash
     assert first.pk != second.pk
-    # No DB unique constraint — superseding is the service's job (etap-03).
+    # No DB unique constraint — superseding is the service's job.
     assert ContentProposal.objects.filter(locator_hash=first.locator_hash).count() == 2
 
 

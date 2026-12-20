@@ -2,20 +2,20 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""CSV import parsing for the enrichment bus (etap-11) — framework-agnostic, module-agnostic.
+"""CSV import parsing for the enrichment bus — framework-agnostic, module-agnostic.
 
 The CSV spawn surface uploads a 3-column file (`sku,field,type`); one file = one channel + one
 language (chosen in the dialog). Rows are grouped by `type` (the work-type, e.g. `fix-attribute`,
 `translate`) → one single-type `EnrichmentTask` each. The file is staged once in the bus's own
 `staging_store` and streamed lazily at resolve time.
 
-**Why the bus parses the CSV, not the adapter (decision D1):** the file lives in the bus's staging
+**Why the bus parses the CSV, not the adapter:** the file lives in the bus's staging
 store, which a source module must never import. `sku,field,type` is a generic shape — nothing PIM
 here — so `task_service.resolve_targets` calls `stream_targets` directly for `mode:csv` and never
 hands the staged ref to the adapter. Targets are generic (`{subject_ref, field}`); the worker maps
 `field` to a module locator.
 
-Format (locked with PO): UTF-8 (BOM-tolerant), comma-separated, exactly the three expected columns.
+Format: UTF-8 (BOM-tolerant), comma-separated, exactly the three expected columns.
 `channel`/`language` columns are out of scope (future — mixing in one file). SKU existence is NOT
 checked here (format only) — it's resolved lazily downstream, so a 50k-row upload stays cheap.
 """
@@ -33,7 +33,7 @@ from django_enrichment.services import staging_store
 EXPECTED_HEADER = ("sku", "field", "type")
 
 # Targets per `resolve_targets` page — a worker pulls one page at a time; we never materialise the
-# whole file (a 50k-row CSV must not OOM the web process — R3).
+# whole file (a 50k-row CSV must not OOM the web process).
 CSV_PAGE_SIZE = 100
 
 # A staged CSV import is always stored as `.csv`, whatever the uploaded file's name.

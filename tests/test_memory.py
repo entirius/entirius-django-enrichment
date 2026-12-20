@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Memory (contract A4 § 3): recall order / expiry / category / budget, writers, promotion into the profile."""
+"""Memory: recall order / expiry / category / budget, writers, promotion into the profile."""
 
 from datetime import timedelta
 from types import SimpleNamespace

@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Adapter contract for the enrichment bus (decision #11, D1).
+"""Adapter contract for the enrichment bus.
 
 An *adapter* is the per-module READ/WRITE boundary the bus routes through. The bus never
 imports a source module (PIM, ContentDB, ...) directly — it loads the adapter lazily from
@@ -28,8 +28,7 @@ class EnrichmentAdapter(Protocol):
     """The five callables a source-module adapter must expose. Module-level functions.
 
     Only `resolve_targets`, `find_gaps`, `read_current` and `apply` are exercised by the
-    services in this stage (etap-03); `revert` is part of the contract but is first used by
-    the undo flow (etap-09). The PIM bodies land in `django-pim` in etap-04 — until then the
+    forward flow; `revert` is used by the undo flow. The PIM bodies live in `django-pim`; the
     test fake (`tests/fake_adapter.py`) implements the contract in memory.
     """
 
@@ -44,8 +43,8 @@ class EnrichmentAdapter(Protocol):
     def find_gaps(self, check: str, params: dict, scope: dict) -> list[Any]:
         """Run a named quality check over the module's data and return candidates (READ).
 
-        `scope_spec.mode == "gap"` routes here. The real PIM catalogue of checks lands with
-        the PIM adapter (etap-04 / pim-quality-score). `filter` ⇄ `gap` are the same family:
+        `scope_spec.mode == "gap"` routes here. The real PIM catalogue of checks lives with
+        the PIM adapter (its quality gaps, `GapDefinition`). `filter` ⇄ `gap` are the same family:
         find targets via a module-side query.
         """
         ...
@@ -54,7 +53,7 @@ class EnrichmentAdapter(Protocol):
         """Authoritative current value of a target → `current_snapshot` (READ).
 
         Source of truth for diff / drift / undo. The bus calls this at intake (never trusting
-        a worker-supplied "before") and again before apply (drift check, D2).
+        a worker-supplied "before") and again before apply (drift check).
         """
         ...
 
@@ -67,15 +66,15 @@ class EnrichmentAdapter(Protocol):
         The ONLY place enrichment writes back to a module. Body is module-specific and opaque
         to the bus. `apply_service` calls this after the drift check passes.
 
-        Media (`target_kind == "picture"`, etap-08): the binary is NOT in `proposed_value`. The
+        Media (`target_kind == "picture"`): the binary is NOT in `proposed_value`. The
         adapter reads the staged bytes via `proposal.open_staged_file()` (a Django `File`) — never
-        importing the bus's `staging_store` (the proposal carries its own opener, decision D1).
+        importing the bus's `staging_store` (the proposal carries its own opener).
         Convention: `proposed_value = {"op": "replace_main", "alt_t9n": {...}}`;
         `current_snapshot = {"sha1", "role", "position", "alt_t9n", "url"}` of the displaced main
         (empty `{}` when none). The bus drops the staged file after apply; the displaced source
         object (e.g. the old PIM `Picture`) is the undo anchor for `revert`.
 
-        Apply mode (plan 25, optional): when the adapter offers `apply_modes` for a target, the bus stores the
+        Apply mode (optional): when the adapter offers `apply_modes` for a target, the bus stores the
         operator's choice in `proposal.apply_mode` (`"add"` | `"replace"`) before calling `apply`; `revert`
         reads it too. Blank = no choice was offered — an adapter without `apply_modes` never sees a mode.
         """
@@ -90,7 +89,7 @@ class EnrichmentAdapter(Protocol):
         ...
 
     def revert(self, proposal: Any) -> None:
-        """Restore the target to `proposal.current_snapshot` (WRITE, undo — etap-09)."""
+        """Restore the target to `proposal.current_snapshot` (WRITE, undo)."""
         ...
 
     def on_reject(self, proposal: Any) -> None:
@@ -107,7 +106,7 @@ class EnrichmentAdapter(Protocol):
         ...
 
     def release_undo_anchor(self, proposal: Any) -> int:
-        """GC the module's external undo anchor for a proposal being pruned (WRITE, OPTIONAL — etap-10).
+        """GC the module's external undo anchor for a proposal being pruned (WRITE, OPTIONAL).
 
         Optional: the cleanup beat calls it via `getattr`, so an adapter whose targets keep no
         external anchor (text — the snapshot lives in the proposal row) need not implement it. The

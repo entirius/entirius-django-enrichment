@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Run lanes (plan 22): routing per lane, size default, the run-now cap, in-flight dedupe, queue position."""
+"""Run lanes: routing per lane, size default, the run-now cap, in-flight dedupe, queue position."""
 
 import pytest
 from django.core.cache import cache

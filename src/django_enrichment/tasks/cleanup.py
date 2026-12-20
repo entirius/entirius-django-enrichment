@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Celery beat task for retention cleanup (etap-10). Thin — all logic lives in `cleanup_service`.
+"""Celery beat task for retention cleanup. Thin — all logic lives in `cleanup_service`.
 
 The host service schedules `enrichment.prune` daily (see `docs/scale-and-undo.md` § Retention) on the
 `enrichment` queue and runs a worker that consumes it. Out-of-band and idempotent: a re-run finds

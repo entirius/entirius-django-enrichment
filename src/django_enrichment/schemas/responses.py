@@ -2,11 +2,11 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Pydantic response schemas for the enrichment admin API (etap-05).
+"""Pydantic response schemas for the enrichment admin API.
 
 `from_attributes=True` lets a ViewSet serialise an ORM instance directly. Per the API response
 contract every field is always present (null when empty) — the field set never changes, only
-values do. Standard pagination shape (count/next/previous/results) for both resources (PO decision).
+values do. Standard pagination shape (count/next/previous/results) for both resources.
 """
 
 from datetime import date, datetime
@@ -79,7 +79,7 @@ class TargetsResponse(BaseModel):
 
 
 class CSVImportResponse(BaseModel):
-    """`POST /tasks/import-csv/` result (etap-11). One file → N tasks (grouped by the CSV `type`).
+    """`POST /tasks/import-csv/` result. One file → N tasks (grouped by the CSV `type`).
 
     `staged_file` is the shared staging ref every task streams from; `tasks` is the spawned set
     (one per distinct work-type). Every field always present per the API response contract."""
@@ -96,7 +96,7 @@ class QaSpan(BaseModel):
 
 
 class QaWarning(BaseModel):
-    """A QA warning of a text or data value (contract A4 § 4)."""
+    """A QA warning of a text or data value."""
 
     code: str = Field(
         description="rule | NUMBER_NOT_IN_FACTS | NO_EVIDENCE | FACT_NOT_IN_PROFILE | checklist | LIMIT",
@@ -182,7 +182,7 @@ class ProposalListResponse(BaseModel):
 
 
 class BulkAcceptResponse(BaseModel):
-    """Routing-aware bulk apply result (etap-09). `mode` is `sync` (counts populated, `enqueued` null) or
+    """Routing-aware bulk apply result. `mode` is `sync` (counts populated, `enqueued` null) or
     `async` (`enqueued` set, counts null) — every field always present per the API response contract."""
 
     mode: str = Field(description="'sync' (applied in-request) or 'async' (dispatched to the Celery canvas)")
@@ -193,7 +193,7 @@ class BulkAcceptResponse(BaseModel):
 
 
 class BulkUndoResponse(BaseModel):
-    """Routing-aware bulk undo result (etap-09). Same shape as `BulkAcceptResponse` for undo buckets."""
+    """Routing-aware bulk undo result. Same shape as `BulkAcceptResponse` for undo buckets."""
 
     mode: str = Field(description="'sync' (reverted in-request) or 'async' (dispatched to the Celery canvas)")
     enqueued: int | None = Field(description="Proposals dispatched to async undo; null when sync")
@@ -310,7 +310,7 @@ class FieldOptionResponse(BaseModel):
 
 
 class FieldResponse(BaseModel):
-    """`GET fields/` item — one writable field of the adapter's catalog (contract A3 § 2)."""
+    """`GET fields/` item — one writable field of the adapter's catalog."""
 
     key: str = Field(examples=["meta_title"])
     label: str = Field(examples=["Meta title"])

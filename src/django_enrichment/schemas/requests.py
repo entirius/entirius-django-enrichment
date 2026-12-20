@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Pydantic request schemas for the enrichment admin API (etap-05).
+"""Pydantic request schemas for the enrichment admin API.
 
 Validation happens at the API boundary; the service layer owns business rules (scope_spec
 validity, state-machine edges). These schemas keep the wire contract explicit and feed the
@@ -39,7 +39,7 @@ class TaskSpawnRequest(BaseModel):
 
 
 class TaskCSVImportRequest(BaseModel):
-    """`POST /tasks/import-csv/` — multipart CSV import (etap-11).
+    """`POST /tasks/import-csv/` — multipart CSV import.
 
     The CSV arrives as the multipart `file` part (handled in the view); these are the metadata form
     fields. One file = one channel + one language. The task work-type is NOT here — it comes from the
@@ -99,7 +99,7 @@ class ProposalIntakeRequest(BaseModel):
     external_ref: str = Field("", max_length=255, description="Worker execution id — intake idempotency key")
     # `staged_file` is intentionally NOT accepted here — media goes through `upload-media/`, which
     # stages the binary itself. A client-settable ref would let a text proposal point at an arbitrary
-    # staged file (security review etap-08).
+    # staged file.
 
     @field_validator("proposed_value")
     @classmethod
@@ -119,7 +119,7 @@ class ProposalUpdateRequest(BaseModel):
 
 
 class ProposalMediaIntakeRequest(BaseModel):
-    """`POST /proposals/upload-media/` — multipart media intake (etap-08).
+    """`POST /proposals/upload-media/` — multipart media intake.
 
     The binary arrives as the multipart `file` part (handled in the view); these are the metadata
     form fields. `target_kind` is fixed to `"picture"` by the service. In multipart the JSON-typed
@@ -206,15 +206,15 @@ class BulkRejectRequest(BulkAcceptRequest):
 
 
 class BulkUndoRequest(BulkAcceptRequest):
-    """`POST /proposals/bulk-undo/` — the filter set selecting the APPLIED proposals to revert (etap-09).
+    """`POST /proposals/bulk-undo/` — the filter set selecting the APPLIED proposals to revert.
 
     Same fields as bulk-accept so a client copies filters verbatim; the service scopes to `applied`.
     """
 
 
 class SpawnRuleCreateRequest(BaseModel):
-    """`POST /spawn-rules/` — operator config mapping a module quality check to a work-type
-    (etap-13). `check_key` is NOT validated against the module here (decoupling) — an unknown key
+    """`POST /spawn-rules/` — operator config mapping a module quality check to a work-type.
+    `check_key` is NOT validated against the module here (decoupling) — an unknown key
     fails loud at resolve time, inside the adapter."""
 
     key: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9][a-z0-9_-]*$", examples=["desc-pl"])

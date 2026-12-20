@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Workflow runs end to end on a mocked toolbox (contract A4 § 6): gates, regenerate, failure, cancel, costs."""
+"""Workflow runs end to end on a mocked toolbox: gates, regenerate, failure, cancel, costs."""
 
 import sys
 from decimal import Decimal

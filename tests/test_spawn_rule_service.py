@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Spawn rules (etap-13) — CRUD whitelist, the run_rule dedup (open AND in_progress), and the
+"""Spawn rules — CRUD whitelist, the run_rule dedup (open AND in_progress), and the
 probe-before-spawn behaviour. Uses the in-memory fake adapter; candidates are seeded through
 `rule.scope["candidates"]` (the fake's `find_gaps` echoes them)."""
 

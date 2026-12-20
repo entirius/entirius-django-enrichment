@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 # Shared pytest fixtures for django-enrichment.
-# Auth fixtures for the API land in etap-05; here we only need the test adapter + a review user.
+# Here we only need the test adapter + a review user.
 
 import io
 

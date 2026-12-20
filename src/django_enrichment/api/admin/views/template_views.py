@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Admin API — task templates (contract A3 § 4): list / create / retrieve / patch / delete.
+"""Admin API — task templates: list / create / retrieve / patch / delete.
 
 Thin layer: parse → `template_service` → Response. ZERO Django models imported. The list is plain
 (a handful of templates per module, ordered by `position`), inactive ones included for the editor.

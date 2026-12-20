@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Admin API — memory (contract A4 § 3): list, dismiss / re-activate, delete, promote into the profile.
+"""Admin API — memory: list, dismiss / re-activate, delete, promote into the profile.
 
 Thin layer: parse → `memory_service` / `memory_promotion` → Response. ZERO Django models imported.
 """

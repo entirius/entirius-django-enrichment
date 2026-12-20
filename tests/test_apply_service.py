@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Architectural guards for apply_service (etap-04).
+"""Architectural guards for apply_service.
 
 apply_service is the bus's single write choke point. Its whole point is module-agnostic routing:
 it must dispatch by `proposal.target_module` through the adapter registry, never with a hardcoded

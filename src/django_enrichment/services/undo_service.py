@@ -8,14 +8,14 @@ The mirror image of `apply_service`: `apply` is the only write into a source mod
 only way back. It routes by `proposal.target_module` to the same adapter's `revert()` — there is no
 `if target_module == "pim"` here either.
 
-Single-level only (decision #9): one step back, to the state captured in `current_snapshot` before the
+Single-level only: one step back, to the state captured in `current_snapshot` before the
 apply. Deeper history is `django-history`'s job (separate track). `applied → reverted` is terminal —
 re-applying means a fresh proposal.
 
-Drift contract for undo (decision PO etap-09): before reverting we re-read the live value and compare it
+Drift contract for undo: before reverting we re-read the live value and compare it
 to `applied_snapshot` (the post-apply truth `apply_service` recorded). If they diverge, someone edited
 the target after our apply — we raise `UndoBlockedError` and write nothing rather than silently clobber
-their change. The PIM picture revert anchors on the OLD `Picture` (kept in the pool until the etap-10
+their change. The PIM picture revert anchors on the OLD `Picture` (kept in the pool until the retention
 cleanup beat GC-s it), so undo expires with retention.
 """
 

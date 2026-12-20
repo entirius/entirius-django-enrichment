@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Built-in adapter `"enrichment"` — workflow artifacts (contract A4 § 6).
+"""Built-in adapter `"enrichment"` — workflow artifacts.
 
 An artifact is an intermediate step output (a brief's keywords, an outline, questions with answers) that
 lives only in its proposal: `target_kind="artifact"`, `subject_ref="run:<uid>"`, locator `{"step"}`, value

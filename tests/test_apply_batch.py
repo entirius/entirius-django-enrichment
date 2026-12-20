@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Mass apply (etap-09) — Celery canvas chunking, iterator() memory bound, idempotency, drift isolation."""
+"""Mass apply — Celery canvas chunking, iterator() memory bound, idempotency, drift isolation."""
 
 import pytest
 from django.db.models.query import QuerySet
@@ -65,7 +65,7 @@ def test_apply_many_uses_iterator_not_full_materialization(fake_adapter, monkeyp
 
     proposal_service.apply_many([p.pk for p in seeded])
 
-    assert calls["n"] >= 1  # streamed via iterator(), never list(qs) over the whole chunk (OOM, R3)
+    assert calls["n"] >= 1  # streamed via iterator(), never list(qs) over the whole chunk (OOM)
 
 
 @pytest.mark.django_db

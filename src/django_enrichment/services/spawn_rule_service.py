@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Spawn rules — operator config for gap-driven task spawning (etap-13, framework-agnostic).
+"""Spawn rules — operator config for gap-driven task spawning (framework-agnostic).
 
 One ``SpawnRule`` = one (module check → work-type) mapping with scope, limit and cooldown.
 Two surfaces run a rule through ``run_rule``: the CMS "Run now" button (API) and the

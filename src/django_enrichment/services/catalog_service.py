@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Field catalog passthrough (contract A3 § 2) — the adapter's optional `describe_fields` /
+"""Field catalog passthrough — the adapter's optional `describe_fields` /
 `channel_languages` / `subject_labels` / `list_pictures`, for the CMS run dialog. An adapter without the extra → `NotSupportedError`."""
 
 from django.core.exceptions import ObjectDoesNotExist

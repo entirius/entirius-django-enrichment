@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Image processing (plan 25): the toolbox image job (respx), kind `image`, intake of N outputs and the
+"""Image processing: the toolbox image job (respx), kind `image`, intake of N outputs and the
 accept mode (`add` | `replace`) — single accept, bulk accept (always add) and undo."""
 
 import base64

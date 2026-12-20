@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""QA checks (contract A4 § 4): rules, spellings, numbers vs facts / context, fact citations, quick actions, API."""
+"""QA checks: rules, spellings, numbers vs facts / context, fact citations, quick actions, API."""
 
 import json
 import logging

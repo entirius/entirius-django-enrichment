@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Cost ledger (contract A4 § 1) — post factum only, from the cost each toolbox call reports.
+"""Cost ledger — post factum only, from the cost each toolbox call reports.
 
 `charge` is the only writer of `EnrichmentTask.cost_usd / cost_breakdown / cost_complete`: one row-locked
 read-modify-write per call, so concurrent calls never lose an update. A call without a cost (`None`) adds

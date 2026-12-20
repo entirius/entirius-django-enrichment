@@ -7,7 +7,7 @@ from django_utils.models.base_model import BaseModel
 
 
 class Profile(BaseModel):
-    """The company profile (contract A4 § 2) — one row per scope.
+    """The company profile — one row per scope.
 
     `channel` blank = the whole instance; otherwise a channel overlay that holds only the sections that differ.
     `data` follows `schemas/profile_schema.json` (`schema_version`); `profile_service` is its only writer and

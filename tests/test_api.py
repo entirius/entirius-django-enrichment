@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Admin API tests (etap-05) — happy paths, auth gating, v2 error envelope, idempotency, bulk.
+"""Admin API tests — happy paths, auth gating, v2 error envelope, idempotency, bulk.
 
 The in-memory `fake_adapter` (registered under "pim") lets intake/accept run the full bus without
 django-pim — the real PIM apply is covered in django-pim's `test_enrichment_adapter.py`.
@@ -233,7 +233,7 @@ class TestProposals:
         assert resp.status_code == 403
 
     def test_bulk_actions_are_throttled(self):
-        # Mass-mutating bulk endpoints must carry a throttle (review-security etap-09); single-row
+        # Mass-mutating bulk endpoints must carry a throttle; single-row
         # operator actions must not.
         from django_enrichment.api.admin.throttling import BulkActionThrottle, IntakeThrottle
         from django_enrichment.api.admin.views.proposal_views import ProposalViewSet
@@ -250,7 +250,7 @@ class TestProposals:
         assert throttles_for("accept") == []
 
 
-# --- CSV import (etap-11) ------------------------------------------------------------------
+# --- CSV import ------------------------------------------------------------------
 
 IMPORT_CSV = f"{TASKS}import-csv/"
 _CSV_BODY = (
@@ -334,7 +334,7 @@ class TestCSVImport:
         assert bad.status_code == 400  # parsed at the boundary, not a 500
 
     def test_spawn_endpoints_are_throttled(self):
-        # POST /tasks + import-csv carry the spawn throttle (review-security etap-11); reads do not.
+        # POST /tasks + import-csv carry the spawn throttle; reads do not.
         from django_enrichment.api.admin.throttling import SpawnThrottle
         from django_enrichment.api.admin.views.task_views import TaskViewSet
 

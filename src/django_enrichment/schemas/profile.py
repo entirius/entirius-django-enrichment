@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""The company profile's JSON Schema (`profile_schema.json`, contract A4 § 2) and its validation.
+"""The company profile's JSON Schema (`profile_schema.json`) and its validation.
 
 `validation_errors` returns every problem with its path (`brand.differentiators.0`), so the API can answer
 400 with one detail per field. Rule patterns must also compile as regular expressions.

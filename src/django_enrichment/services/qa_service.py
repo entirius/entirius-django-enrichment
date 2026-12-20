@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Deterministic QA checks of a text value (contract A4 § 4) — `warnings` `[{code, message, span}]`.
+"""Deterministic QA checks of a text value — `warnings` `[{code, message, span}]`.
 
 - `rule`: the active profile `rules` (regex + flags) and `language.spellings` (wrong → right). A pattern
   that does not compile disables only its own rule (logged), never the check.

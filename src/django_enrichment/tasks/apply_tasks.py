@@ -5,9 +5,9 @@
 """Celery canvas for mass apply / undo. Thin — all per-row logic lives in `proposal_service`.
 
 Mass apply (and undo) of 10k+ proposals can't run as one task: materialising and applying the whole set
-in a single worker risks OOM (research R3). `dispatch_canvas` fans the id list out into fixed-size
+in a single worker risks OOM. `dispatch_canvas` fans the id list out into fixed-size
 chunks (`chunks`), each chunk applied/reverted independently, with a `chord` callback aggregating the
-per-chunk result dicts once the group finishes — "counts via chords" (decision PO etap-09). Each chunk's
+per-chunk result dicts once the group finishes — "counts via chords". Each chunk's
 `proposal_service` core uses `.iterator()`, so per-chunk memory is bounded by `ENRICHMENT_APPLY_BATCH_SIZE`.
 
 Heavy apply runs on a dedicated queue (`ENRICHMENT_CELERY_QUEUE`, default `enrichment`) so it never
@@ -49,7 +49,7 @@ def finalize_batch_task(chunk_results: list[dict[str, Any]], op: str = "apply") 
     """Chord callback — sum the per-chunk result lists into batch totals and log them.
 
     Aggregates the batch (not per-task `counts`): a filter-driven bulk spans many tasks, so summing here
-    is the meaningful unit. Per-task progress counters stay query-derivable (out of scope, etap-09).
+    is the meaningful unit. Per-task progress counters stay query-derivable (out of scope).
     """
     keys = ("reverted", "blocked", "failed") if op == "revert" else ("applied", "drifted", "failed")
     totals = {key: sum(len(r.get(key, [])) for r in chunk_results) for key in keys}
@@ -76,7 +76,7 @@ def dispatch_canvas(proposal_ids: list[int], *, user_id: int | None = None, op: 
 
 @shared_task(name="enrichment.apply_proposals")
 def apply_proposals_task(proposal_ids: list[int], user_id: int | None = None) -> dict[str, Any]:
-    """Back-compat single-task apply (the etap-05 entry point). Kept so a host that registered this task
+    """Back-compat single-task apply (the original entry point). Kept so a host that registered this task
     name keeps working; new dispatch goes through `dispatch_canvas`."""
     from django_enrichment.services import proposal_service
 

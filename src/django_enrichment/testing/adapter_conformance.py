@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Adapter conformance kit — one shared suite every enrichment adapter must pass (test plan § 1, L2).
+"""Adapter conformance kit — one shared suite every enrichment adapter must pass.
 
 A module's test suite subclasses the classes below and provides the fixtures they name; the classes
 have no `Test` prefix, so pytest collects only the subclasses. Example (PIM)::
@@ -158,7 +158,7 @@ class FieldCatalogConformance:
 
 
 def assert_field_shape(item: dict) -> None:
-    """One catalog entry as contract A3 § 2 defines it."""
+    """One catalog entry as the `describe_fields` contract defines it."""
     assert isinstance(item["key"], str) and item["key"]
     assert isinstance(item["label"], str) and item["label"]
     assert item["type"] in FIELD_TYPES, item

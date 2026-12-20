@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Augmentations (contract A4 § 5) — deterministic research steps that add data blocks to a kind's prompt.
+"""Augmentations — deterministic research steps that add data blocks to a kind's prompt.
 
 `register_augmentation(key, fn)`; `fn(*, task, subject_ref, context) -> AugmentResult`. A task enables them with
 `params.augment: [keys]` (validated against the registry at spawn; templates may preset it). The model never

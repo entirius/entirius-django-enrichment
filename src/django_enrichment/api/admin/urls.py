@@ -21,7 +21,7 @@ from django_enrichment.api.admin.views.worker_views import WorkerViewSet
 from django_enrichment.api.admin.views.workflow_views import RunViewSet, WorkflowViewSet
 
 urlpatterns = [
-    # Spawn rules (etap-13)
+    # Spawn rules
     path("spawn-rules/", SpawnRuleViewSet.as_view({"get": "list", "post": "create"}), name="admin-spawn-rules-list"),
     path(
         "spawn-rules/<slug:key>/",
@@ -51,7 +51,7 @@ urlpatterns = [
     path("workers/heartbeat/", WorkQueueViewSet.as_view({"post": "heartbeat"}), name="admin-queue-heartbeat"),
     path("workers/complete/", WorkQueueViewSet.as_view({"post": "complete"}), name="admin-queue-complete"),
     path("workers/fail/", WorkQueueViewSet.as_view({"post": "fail"}), name="admin-queue-fail"),
-    # Templates & field catalog (contract A3 § 2, § 4)
+    # Templates & field catalog
     path("templates/", TemplateViewSet.as_view({"get": "list", "post": "create"}), name="admin-templates-list"),
     path(
         "templates/<str:key>/",
@@ -66,7 +66,7 @@ urlpatterns = [
         name="admin-subjects-resolve",
     ),
     path("subjects/pictures/", CatalogViewSet.as_view({"get": "subject_pictures"}), name="admin-subjects-pictures"),
-    # Workflows (contract A4 § 6)
+    # Workflows
     path("workflows/", WorkflowViewSet.as_view({"get": "list"}), name="admin-workflows-list"),
     path("runs/", RunViewSet.as_view({"get": "list", "post": "create"}), name="admin-runs-list"),
     path("runs/<str:uid>/", RunViewSet.as_view({"get": "retrieve"}), name="admin-runs-detail"),
@@ -76,7 +76,7 @@ urlpatterns = [
         name="admin-runs-step-regenerate",
     ),
     path("runs/<str:uid>/cancel/", RunViewSet.as_view({"post": "cancel"}), name="admin-runs-cancel"),
-    # Company profile (contract A4 § 2)
+    # Company profile
     path("profile/", ProfileViewSet.as_view({"get": "retrieve", "put": "update"}), name="admin-profile"),
     path("profile/versions/", ProfileViewSet.as_view({"get": "versions"}), name="admin-profile-versions"),
     path(
@@ -91,7 +91,7 @@ urlpatterns = [
         ProfileViewSet.as_view({"get": "ai_settings", "put": "update_ai_settings"}),
         name="admin-profile-settings",
     ),
-    # Memory (contract A4 § 3)
+    # Memory
     path("memory/", MemoryViewSet.as_view({"get": "list"}), name="admin-memory-list"),
     path(
         "memory/<int:pk>/",
@@ -127,7 +127,7 @@ urlpatterns = [
         ProposalViewSet.as_view({"get": "staged_file"}),
         name="admin-proposals-staged-file",
     ),
-    # Revisions & corrections (contract A3 § 1)
+    # Revisions & corrections
     path(
         "proposals/<int:pk>/revisions/",
         RevisionViewSet.as_view({"get": "revisions"}),
@@ -140,7 +140,7 @@ urlpatterns = [
     ),
     path("proposals/<int:pk>/revise/", RevisionViewSet.as_view({"post": "revise"}), name="admin-proposals-revise"),
     path("proposals/<int:pk>/rules/", RevisionViewSet.as_view({"put": "rules"}), name="admin-proposals-rules"),
-    # QA checks (contract A4 § 4)
+    # QA checks
     path("proposals/<int:pk>/check/", RevisionViewSet.as_view({"post": "qa_check"}), name="admin-proposals-check"),
     path(
         "proposals/<int:pk>/facts/suggest/",

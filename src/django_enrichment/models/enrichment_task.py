@@ -14,7 +14,7 @@ class EnrichmentTask(BaseModel):
     Self-describing via `params` (visible in CMS) but opaque to this module — only the
     external worker (n8n) reads the instruction. The table grows with the number of
     commands, not the catalogue: "regenerate 50k descriptions" is a single row whose
-    targets are resolved lazily by the adapter (etap-03/05).
+    targets are resolved lazily by the adapter.
     """
 
     type = models.CharField(max_length=64, db_index=True)
@@ -30,14 +30,14 @@ class EnrichmentTask(BaseModel):
     # `code` is a stable error code (a toolbox error code); `message` (toolbox failures) is the toolbox's own capped
     # reason; `error_id` finds the full trace in the log; `exception` (only `INTERNAL_ERROR`) is the exception class name.
     errors = models.JSONField(default=list, blank=True)
-    # Cost ledger (contract A4 § 1), post factum from the toolbox's own cost fields — `cost_service` is the only
+    # Cost ledger, post factum from the toolbox's own cost fields — `cost_service` is the only
     # writer. `cost_usd` sums the known costs (null = nothing known yet), `cost_breakdown` is the same per source
     # `{completion, translate, seo, media}` as decimal strings, `cost_complete` turns false once a call came
     # back without a cost (an unknown cost is never counted as 0).
     cost_usd = models.DecimalField(max_digits=14, decimal_places=8, null=True, blank=True)
     cost_breakdown = models.JSONField(default=dict, blank=True)
     cost_complete = models.BooleanField(default=True)
-    # `ProfileVersion` ids whose profile reached this task's prompts (instance + channel overlay, contract A4 § 2).
+    # `ProfileVersion` ids whose profile reached this task's prompts (instance + channel overlay).
     profile_versions = models.JSONField(default=list, blank=True)
 
     class Meta:

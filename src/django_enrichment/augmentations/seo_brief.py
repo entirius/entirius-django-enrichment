@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Augmentation `seo_brief` (contract A4 § 5) — which phrases a text should target, from search data.
+"""Augmentation `seo_brief` — which phrases a text should target, from search data.
 
 The brief is per language: `context["language"]` (the kinds set it) goes to every SEO call as `language_code`
 (blank → the toolbox market defaults), is stored in the brief and must match for reuse.

@@ -2,12 +2,12 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""CSV import spawn (etap-11) — validation, staging, group-by-type = N tasks, lazy streaming.
+"""CSV import spawn — validation, staging, group-by-type = N tasks, lazy streaming.
 
 The CSV is `sku,field,type`; one file = one channel + one language. Rows group by `type` (the
 work-type → `task.type`) into N single-type tasks streaming lazily from one staged file. The bus
 parses the file itself (`resolve_targets` for `mode:csv`) — the adapter never reads the staging
-store (decision D1), so these tests need no `fake_adapter`.
+store, so these tests need no `fake_adapter`.
 """
 
 import pytest
