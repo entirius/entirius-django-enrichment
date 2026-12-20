@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Promotion of a memory suggestion into the company profile (contract A4 § 3) — a new profile version.
+"""Promotion of a memory suggestion into the company profile — a new profile version.
 
 `rule_suggestion` → `always_rules` (default) or a lint rule in `rules` (the entry's `data` carries `pattern`);
 `fact_suggestion` → `facts` (verified today, the operator vouches for it by promoting). The entry's channel

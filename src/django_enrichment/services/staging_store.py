@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Staging-store — the bus's private binary store for media proposals (etap-08).
+"""Staging-store — the bus's private binary store for media proposals.
 
 A media proposal's binary (a generated image from the worker) is held HERE, never in the
 target module, until an operator accepts. Reject deletes it → the source module (PIM) has zero
@@ -11,7 +11,7 @@ copy (the old `Picture`, not this file, is the undo anchor).
 
 Filesystem backend behind a thin function interface — `save`/`open_file`/`delete`/`exists`. The
 interface is the stable seam: an S3/object-store backend can replace the body later without
-touching callers (recorded as a future finding, not built now). The root dir is read at CALL
+touching callers (not built now). The root dir is read at CALL
 time via `getattr(settings, "ENRICHMENT_STAGING_DIR", ...)` (mirrors the adapter registry: a
 constant snapshotted at import would ignore a host override or a test `settings` fixture).
 

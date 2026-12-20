@@ -77,7 +77,7 @@ def _write_transition(
         proposal.reject_reason = reason
         update_fields += ["reviewed_by", "reviewed_at", "reject_reason"]
     elif new_status == ProposalStatus.REVERTED.value:
-        # Single-level undo (etap-09): stamp who reverted and when. `applied_at` is left intact — the
+        # Single-level undo: stamp who reverted and when. `applied_at` is left intact — the
         # proposal *was* applied; this is history-lite, not a deletion of that fact.
         proposal.reviewed_by = user
         proposal.reviewed_at = timezone.now()
@@ -233,10 +233,10 @@ def intake_media(
     cost_usd: Decimal | None = None,
     keep_edited: bool = False,
 ) -> ContentProposal:
-    """Intake a media proposal: validate + stage the binary, then create the proposal (etap-08).
+    """Intake a media proposal: validate + stage the binary, then create the proposal.
 
     The binary lands in the bus's staging-store (NOT the target module). `target_kind` is `"picture"`
-    (default) or `"video"` (mp4, Amendment A1); each has its own size cap and MIME allowlist. Cleans up the staged file if proposal creation fails, or if `external_ref`
+    (default) or `"video"` (mp4); each has its own size cap and MIME allowlist. Cleans up the staged file if proposal creation fails, or if `external_ref`
     idempotency returns a pre-existing proposal (our freshly staged copy would otherwise orphan).
     """
     _validate_media(file, target_kind)
@@ -390,7 +390,7 @@ def accept(
 
 
 def reject(proposal: ContentProposal, reason: str, *, user: AbstractBaseUser | None = None) -> ContentProposal:
-    # Reject deletes the staged binary → the target module has zero trace (etap-08, decision #8).
+    # Reject deletes the staged binary → the target module has zero trace.
     if proposal.staged_file:
         staging_store.delete(proposal.staged_file)
     rejected = transition_status(proposal, ProposalStatus.REJECTED.value, user=user, reason=reason)
@@ -427,7 +427,7 @@ def apply_many(proposal_ids: list[int], *, user_id: int | None = None) -> dict[s
     Per-row drift-aware apply; a drifted proposal is reported, not retried. Buckets the outcome
     so the caller (and the worker log) sees applied / drifted / failed counts. Idempotent on re-run:
     an already-`applied` proposal is rejected by `apply_service.apply` (status guard) → `failed` bucket,
-    never a double-write. `.iterator()` keeps a 10k-id chunk from caching the whole result set (OOM, R3).
+    never a double-write. `.iterator()` keeps a 10k-id chunk from caching the whole result set (OOM).
     """
     user = _resolve_user(user_id)
     applied: list[int] = []
@@ -482,17 +482,17 @@ def revert_many(proposal_ids: list[int], *, user_id: int | None = None) -> dict[
 
 
 def _async_threshold() -> int:
-    """Batch size above which bulk operations leave the request cycle for the Celery canvas (PO etap-09)."""
+    """Batch size above which bulk operations leave the request cycle for the Celery canvas."""
     return getattr(settings, "ENRICHMENT_ASYNC_APPLY_THRESHOLD", enrichment_settings.ENRICHMENT_ASYNC_APPLY_THRESHOLD)
 
 
 def bulk_accept(filters: dict[str, Any], *, user: AbstractBaseUser | None = None) -> dict[str, Any]:
-    """Apply the filtered PENDING set — sync in-request when small, Celery canvas when large (PO etap-09).
+    """Apply the filtered PENDING set — sync in-request when small, Celery canvas when large.
 
     `≤ ENRICHMENT_ASYNC_APPLY_THRESHOLD` proposals apply synchronously so the operator gets immediate
     applied/drifted/failed counts; a larger set fans out over the canvas (chunks/chords) to avoid OOM.
     Constrained to `pending` (symmetry with `bulk_reject`): drifted proposals need the conscious per-item
-    re-confirm view (D2), never silent bulk auto-confirm.
+    re-confirm view, never silent bulk auto-confirm.
 
     Response carries every field (api-response-contract): `mode` + `enqueued` describe routing, the count
     lists are populated for sync and null for async (the worker logs the canvas totals).
@@ -517,7 +517,7 @@ def bulk_accept(filters: dict[str, Any], *, user: AbstractBaseUser | None = None
 
 
 def bulk_undo(filters: dict[str, Any], *, user: AbstractBaseUser | None = None) -> dict[str, Any]:
-    """Revert the filtered APPLIED set — same sync/canvas routing as `bulk_accept` (PO etap-09, bulk-only undo).
+    """Revert the filtered APPLIED set — same sync/canvas routing as `bulk_accept` (bulk-only undo).
 
     Targets `applied` proposals in the filter. Each is drift-checked per item (`revert_many`): an item
     edited since apply lands in `blocked` (stays applied), never silently clobbered.

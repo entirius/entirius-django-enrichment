@@ -6,8 +6,8 @@
 
 A rule is a short operator sentence ("Never mention the price"). Proposal rules live on
 `ContentProposal.rules`; promotion copies one rule up to the worker (`options.rules`, version bump)
-or to the task's template (`params.template`, contract A3 § 4). Target `profile` does not edit the company
-profile: it leaves a `rule_suggestion` in memory for the operator to promote (contract A4 § 3).
+or to the task's template (`params.template`). Target `profile` does not edit the company
+profile: it leaves a `rule_suggestion` in memory for the operator to promote.
 """
 
 from django_enrichment.models import ContentProposal, Worker

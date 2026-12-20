@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Memory (contract A4 § 3): what the studio remembers between tasks, and how prompts recall it.
+"""Memory: what the studio remembers between tasks, and how prompts recall it.
 
 `recall` answers a data block — the subject's entries, then its category's (adapter extra `category_of`),
 newest first, only active and unexpired ones, cut to a character budget. Writers: `record_answers` (approved

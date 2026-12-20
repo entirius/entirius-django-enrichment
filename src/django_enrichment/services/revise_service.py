@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Correction of a proposal — one stateless toolbox completion per correction (contract A3 § 1).
+"""Correction of a proposal — one stateless toolbox completion per correction.
 
 `revise` validates (revisable status, scope, instruction), builds the prompt (`revise_prompt`),
 picks the answer schema by value shape (`revise_values`), calls the toolbox and saves the result

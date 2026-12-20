@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Company profile (contract A4 § 2): schema validation, versions, overlay, prompt context, status."""
+"""Company profile: schema validation, versions, overlay, prompt context, status."""
 
 import pytest
 

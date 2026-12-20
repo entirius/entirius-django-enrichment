@@ -2,11 +2,11 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""API-analyzer spawn (etap-11) — `batch_key` find-or-append coalescing.
+"""API-analyzer spawn — `batch_key` find-or-append coalescing.
 
 The n8n analyzer loop calls spawn repeatedly with a per-run `batch_key`. Instead of one task per
 product, a matching open task absorbs the new refs (one rolling task per run). The mechanism lives
-in `task_service.spawn` (etap-03); this suite is the named etap-11 contract artifact.
+in `task_service.spawn`; this suite pins its contract.
 """
 
 import pytest

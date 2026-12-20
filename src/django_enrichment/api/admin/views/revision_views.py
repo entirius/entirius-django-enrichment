@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Admin API — proposal revisions, AI corrections, correction rules, batch correction (contract A3 § 1).
+"""Admin API — proposal revisions, AI corrections, correction rules, batch correction.
 
 Thin layer: parse → service → Response. ZERO Django models imported. Toolbox errors are mapped by
 `django_utils.toolbox.views.handle_toolbox_error`; an answer that cannot be applied is a 422

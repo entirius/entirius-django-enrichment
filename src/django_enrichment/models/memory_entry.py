@@ -9,7 +9,7 @@ from django_enrichment.enums import MemoryKind, MemoryStatus
 
 
 class MemoryEntry(BaseModel):
-    """Something the studio remembers (contract A4 § 3): an SEO brief, an operator answer, a suggestion.
+    """Something the studio remembers: an SEO brief, an operator answer, a suggestion.
 
     `channel` blank = the instance; `subject_module` + `subject_ref` blank = general (a category is a subject
     too). `source` says where it came from (`task:<id>`, `run:<uid>/<step>`, `proposal:<id>`). Expired or

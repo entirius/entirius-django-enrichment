@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Admin API — revisions, corrections, rules, batch correction, `proposals/?task=` (contract A3 § 1)."""
+"""Admin API — revisions, corrections, rules, batch correction, `proposals/?task=`."""
 
 import httpx
 import pytest

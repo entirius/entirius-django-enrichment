@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Retention cleanup (etap-10) — prune per status by age, drop staged files, GC anchors, keep pending.
+"""Retention cleanup — prune per status by age, drop staged files, GC anchors, keep pending.
 
 Uses the in-memory `fake_adapter` (its `release_undo_anchor` is a spy) so the bus flow is exercised
 without django-pim. Terminal records are backdated via `.update()` to bypass `auto_now` on `modified_at`.
@@ -254,7 +254,7 @@ def test_prune_uses_retention_setting_when_days_omitted(fake_adapter, settings):
     assert ContentProposal.objects.filter(pk=recent.pk).exists()
 
 
-# ── CSV staged-file cleanup (etap-11) ──────────────────────────────────────────────────────────
+# ── CSV staged-file cleanup ──────────────────────────────────────────────────────────
 
 
 def _csv_task(ref, *, status=TaskStatus.DONE.value):

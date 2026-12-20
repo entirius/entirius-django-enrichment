@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Prompt of a correction (contract A3 § 1): rules → original task prompt → field meta → current
+"""Prompt of a correction: rules → original task prompt → field meta → current
 value → scope → instruction → answer format. The worker system prompt goes in the system message.
 
 Quick actions expand to fixed English instructions here, server-side. `fix_warnings` keeps its instruction

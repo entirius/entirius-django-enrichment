@@ -4,7 +4,7 @@
 
 """In-memory enrichment adapter for testing the bus without a real source module.
 
-A module-as-adapter (the same shape the PIM adapter takes in etap-04): module-level functions
+A module-as-adapter (the same shape the PIM adapter takes): module-level functions
 matching `adapters.base.EnrichmentAdapter`, plus test helpers (`set_current`, `reset`). Wired via
 `override_settings(ENRICHMENT_ADAPTERS={"pim": "tests.fake_adapter"})` — see `conftest.fake_adapter`.
 
@@ -20,7 +20,7 @@ from django_enrichment.models import compute_locator_hash
 
 _STORE: dict[tuple[str, str, str], dict] = {}
 
-# Records every proposal pk passed to `release_undo_anchor` (etap-10) so cleanup tests can assert
+# Records every proposal pk passed to `release_undo_anchor` so cleanup tests can assert
 # the bus invokes the GC hook for the right (picture) proposals.
 _RELEASED: list[int] = []
 
@@ -80,7 +80,7 @@ def revert(proposal: Any) -> None:
 
 
 def _create_document(proposal: Any) -> dict:
-    """`target_kind="document"` creates a new subject and returns its ref (contract A4 § 6)."""
+    """`target_kind="document"` creates a new subject and returns its ref."""
     ref = f"doc-{len(_DOCUMENTS) + 1}"
     _DOCUMENTS[ref] = dict(proposal.proposed_value)
     return {"subject_ref": ref}
@@ -92,13 +92,13 @@ def on_reject(proposal: Any) -> None:
 
 
 def release_undo_anchor(proposal: Any) -> int:
-    """Etap-10 GC hook — the fake has no external blob store, so it just records the call and
+    """Retention GC hook — the fake has no external blob store, so it just records the call and
     reports zero reclaimed. Lets cleanup tests assert which proposals the bus offered for GC."""
     _RELEASED.append(proposal.pk)
     return 0
 
 
-# ── optional extras (contract A3 § 2) ──────────────────────────────────────────────────────
+# ── optional extras ──────────────────────────────────────────────────────
 
 
 def describe_fields(*, channel: str, language: str = "") -> list[dict]:  # noqa: ARG001 — one catalog for all

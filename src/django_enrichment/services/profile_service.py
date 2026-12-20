@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Company profile (contract A4 § 2): one row per scope, versioned, validated against `PROFILE_SCHEMA`.
+"""Company profile: one row per scope, versioned, validated against `PROFILE_SCHEMA`.
 
 The only writer of `Profile` / `ProfileVersion`: every save validates the data, bumps `version` and snapshots
 it; a restore saves an old snapshot as a new version. A channel's effective profile is the instance profile

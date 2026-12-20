@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Task templates (contract A3 § 4) — CRUD, validation and the merge into a spawned task.
+"""Task templates — CRUD, validation and the merge into a spawned task.
 
 A template presets a worker's `params` and `rules`. `POST tasks/` with `template` resolves to the
 template's worker (`type`), merges params (the request wins), concatenates rules (template first)

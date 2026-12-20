@@ -11,11 +11,11 @@ not on the model (`TASK_STATUS_TRANSITIONS` declares the edges; this layer enfor
 `scope_spec` shape (opaque JSON on the model, interpreted here):
     {"mode": "list",   "module": "pim", "refs": ["SKU-1", ...]}
     {"mode": "filter", "module": "pim", ...module-side filter keys...}
-    {"mode": "csv",    "module": "pim", "file": "<staging ref>"}        # streamed in etap-11
+    {"mode": "csv",    "module": "pim", "file": "<staging ref>"}        # streamed by the bus
     {"mode": "gap",    "module": "pim", "check": "missing_feature", "params": {}, "scope": {}}
 
-`module` keys the adapter registry — `EnrichmentTask` has no `target_module` column (model frozen
-in etap-02), so the bus reads it from `scope_spec`. `filter` is a simplified `gap` (no named
+`module` keys the adapter registry — `EnrichmentTask` has no `target_module` column (by
+design), so the bus reads it from `scope_spec`. `filter` is a simplified `gap` (no named
 check); `gap` routes to `adapter.find_gaps`, the rest to `adapter.resolve_targets`.
 """
 
@@ -219,8 +219,8 @@ def resolve_targets(task: EnrichmentTask, page: int = 1) -> list[Any]:
     scope_spec = task.scope_spec
     _validate_scope_spec(scope_spec)
     if scope_spec["mode"] == "csv":
-        # The CSV lives in the bus's own staging store — a source adapter must never read it
-        # (decision D1). `sku,field,type` is generic, so the bus streams targets itself and never
+        # The CSV lives in the bus's own staging store — a source adapter must never read it.
+        # `sku,field,type` is generic, so the bus streams targets itself and never
         # hands the staged ref to `adapter.resolve_targets`.
         return csv_import.stream_targets(scope_spec["file"], work_type=scope_spec["row_type"], page=page)
     adapter = get_adapter(scope_spec["module"])
@@ -270,7 +270,7 @@ def _filter_gap_candidates(candidates: list[Any], *, target_module: str, params:
     proposal per (product, kind) is the wanted behaviour for gap tasks. Blocking table:
 
     - ``pending`` / ``drifted``  → always (an answer is sitting in the review queue; drifted
-      awaits the per-item re-confirm, D2)
+      awaits the per-item re-confirm)
     - ``rejected``               → for ``cooldown_days`` from ``reviewed_at`` (breaks the
       reject → respawn → regenerate loop)
     - ``applied``                → for ``cooldown_days`` from ``applied_at`` (a write that still
@@ -352,8 +352,8 @@ def increment_counts(task: EnrichmentTask, bumps: dict[str, int]) -> EnrichmentT
     """Atomically bump several progress counters in `task.counts` under one row lock.
 
     Read-modify-write under a row lock: concurrent worker intake (n8n submits proposals in parallel,
-    each calling this for the same task) would lose updates with a plain `counts[key] += 1` + `save()`
-    (finding etap-03). `select_for_update` serialises the increment; the lock is held only for this row.
+    each calling this for the same task) would lose updates with a plain `counts[key] += 1` + `save()`;
+    `select_for_update` serialises the increment; the lock is held only for this row.
     """
     from django.db import transaction
 

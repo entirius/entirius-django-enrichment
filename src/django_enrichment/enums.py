@@ -43,10 +43,10 @@ class ProposalStatus(models.TextChoices):
 
 
 # State machine as data (django-suppliers review_service pattern). Transition LOGIC
-# lives in the service layer (etap-03); these tables only declare the allowed edges so
+# lives in the service layer; these tables only declare the allowed edges so
 # the models stay logic-free and the model-layer tests can assert against them.
 
-# D3 lifecycle: open -> in_progress -> done | cancelled | failed
+# Task lifecycle: open -> in_progress -> done | cancelled | failed
 TASK_STATUS_TRANSITIONS: dict[str, frozenset[str]] = {
     TaskStatus.OPEN.value: frozenset({TaskStatus.IN_PROGRESS.value, TaskStatus.CANCELLED.value}),
     TaskStatus.IN_PROGRESS.value: frozenset(
@@ -57,8 +57,8 @@ TASK_STATUS_TRANSITIONS: dict[str, frozenset[str]] = {
     TaskStatus.FAILED.value: frozenset(),
 }
 
-# KISS (D2): pending -> applied | rejected | superseded | drifted ; drifted -> applied | rejected
-# Single-level undo (etap-09): applied -> reverted (terminal). One step back only — deeper history is
+# KISS: pending -> applied | rejected | superseded | drifted ; drifted -> applied | rejected
+# Single-level undo: applied -> reverted (terminal). One step back only — deeper history is
 # django-history's job (separate track). `reverted` is terminal: re-applying means a fresh proposal.
 PROPOSAL_STATUS_TRANSITIONS: dict[str, frozenset[str]] = {
     ProposalStatus.PENDING.value: frozenset(
@@ -78,7 +78,7 @@ PROPOSAL_STATUS_TRANSITIONS: dict[str, frozenset[str]] = {
 
 
 class ApplyMode(models.TextChoices):
-    """How an accepted media proposal lands next to its source (plan 25): beside it, or in its place."""
+    """How an accepted media proposal lands next to its source: beside it, or in its place."""
 
     ADD = "add", "Add"
     REPLACE = "replace", "Replace"
@@ -142,7 +142,7 @@ STEP_OUTPUT_KINDS: dict[str, tuple[str, ...]] = {
 
 
 class MemoryKind(models.TextChoices):
-    """`MemoryEntry.kind` (contract A4 § 3)."""
+    """`MemoryEntry.kind`."""
 
     SEO_BRIEF = "seo_brief", "SEO brief"
     ANSWER = "answer", "Operator answer"

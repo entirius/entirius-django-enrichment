@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Workflow runs (contract A4 § 6) — start, gates, approve → next steps, regenerate, cancel.
+"""Workflow runs — start, gates, approve → next steps, regenerate, cancel.
 
 A run walks its frozen steps: every step whose needed steps are approved is spawned as a task
 (`workflow_steps.spawn`); when the runner finishes it (`on_task_finished`) the step's proposal waits for

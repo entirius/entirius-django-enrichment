@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Admin API tests for spawn rules (etap-13) — CRUD, auth gating, the run endpoint's three
+"""Admin API tests for spawn rules — CRUD, auth gating, the run endpoint's three
 statuses, and the batch_key filter on the tasks list."""
 
 import pytest

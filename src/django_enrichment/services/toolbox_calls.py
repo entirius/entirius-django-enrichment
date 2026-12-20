@@ -6,7 +6,7 @@
 
 Completion, translation and SEO data go through `django_utils.toolbox.ToolboxClient` (transport, retries, typed
 errors) on the instance channel. Video and image jobs talk to the toolbox media API with plain httpx: the endpoint
-may differ from the text toolbox (`ENRICHMENT_VIDEO_TOOLBOX_*`, POC escape hatch, Redmine #34464).
+may differ from the text toolbox (`ENRICHMENT_VIDEO_TOOLBOX_*`, an escape hatch for a local media toolbox).
 Prompts live in the kinds. Toolbox errors propagate: the runner counts the subject as failed. A media call turns the
 httpx transport errors into the typed errors `ToolboxClient` raises for the same failures (`_toolbox_transport_errors`),
 so a text call and a media call fail with the same stable codes.

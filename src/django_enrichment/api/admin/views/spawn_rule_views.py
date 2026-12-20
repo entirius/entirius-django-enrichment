@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Admin API — SpawnRule (CRUD + run, etap-13).
+"""Admin API — SpawnRule (CRUD + run).
 
 Thin layer: parse → service → Response. ZERO Django models imported here — all ORM goes through
 `spawn_rule_service`. `run` is the CMS "Run now" button; it shares the spawn throttle with the

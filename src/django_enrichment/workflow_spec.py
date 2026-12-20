@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""The shape of a workflow definition (contract A4 § 6) — what `WorkflowDefinition.clean()` validates.
+"""The shape of a workflow definition — what `WorkflowDefinition.clean()` validates.
 
 A step is `{key, label, template, needs, gate, output}`. `needs` name earlier steps only, so a definition
 is acyclic by construction. The step's template must exist and run the kind its output needs

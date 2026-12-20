@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Staging-store backend (etap-08): save / open / delete / exists + path-traversal guard."""
+"""Staging-store backend: save / open / delete / exists + path-traversal guard."""
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile

@@ -7,7 +7,7 @@ from django_utils.models.base_model import BaseModel
 
 
 class SpawnRule(BaseModel):
-    """Operator config mapping one module-side quality check to a gap-mode task (etap-13).
+    """Operator config mapping one module-side quality check to a gap-mode task.
 
     Used by both spawn surfaces: the CMS "Run now" button and the `enrichment.gap_autospawn`
     beat (`auto=True`). ``check_key`` is a plain string keying the module's own rule catalogue

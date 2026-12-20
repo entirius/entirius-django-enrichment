@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""The gap_autospawn beat (etap-13) — eager Celery via the autouse conftest fixture.
+"""The gap_autospawn beat — eager Celery via the autouse conftest fixture.
 
 One dumb loop over auto+active rules: spawned / already_running / empty / failed buckets,
 and a broken rule (adapter raising) must not kill the rest of the pass."""

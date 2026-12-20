@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Cleanup service — retention pruning (etap-10). One knob `X` days rules undo + retention.
+"""Cleanup service — retention pruning. One knob `X` days rules undo + retention.
 
 The bus keeps undo anchors alive forever: applied proposals stay revertable, their displaced PIM
 `Picture` pinned in the pool, staged binaries (for superseded media) never dropped. Left alone the
@@ -18,7 +18,7 @@ source module, which is the point.
 A retention of 0 (or less) switches pruning off: nothing is deleted, undo anchors and staged files are kept and
 storage is unbounded. Emptying finished work on purpose needs another route (a direct delete in the shell or SQL).
 
-Module-agnostic (decision D1): the anchor GC is delegated to `adapter.release_undo_anchor` via the
+Module-agnostic: the anchor GC is delegated to `adapter.release_undo_anchor` via the
 registry — no `if target_module == "pim"` here, no knowledge of `Picture`. Idempotent and re-run
 safe: a second pass finds nothing, `staging_store.delete` no-ops on a missing ref, and the adapter's
 GC is reference-guarded.
@@ -39,7 +39,7 @@ from django_enrichment.services import staging_store
 
 _logger = logging.getLogger("process")
 
-# The media `target_kind` (etap-08). Picture proposals carry an external undo anchor; they and every other row with a
+# The media `target_kind`. Picture proposals carry an external undo anchor; they and every other row with a
 # staged file (a cover's bundle, a document's cover) need the per-row side-effect pass — the text majority is
 # bulk-deleted.
 _PICTURE_KIND = "picture"
@@ -76,7 +76,7 @@ def _release_anchors_and_staged(aged) -> tuple[int, int]:
 
     Returns `(pictures_gc, staged_deleted)`. Best-effort — a failing adapter or a missing staged
     file must never abort the prune (a half-cleaned row is just re-attempted next run). Streams with
-    `.iterator()` so a large media backlog never materialises at once (OOM, R3).
+    `.iterator()` so a large media backlog never materialises at once (OOM).
     """
     pictures_gc = 0
     staged_deleted = 0
@@ -162,7 +162,7 @@ def prune(days: int | None = None) -> dict[str, int]:
     pictures_gc, staged_deleted = _release_anchors_and_staged(aged)
     deleted_proposals, _ = aged.delete()
 
-    # A CSV import (etap-11) stages one file referenced by N tasks (one per work-type). Collect the
+    # A CSV import stages one file referenced by N tasks (one per work-type). Collect the
     # done-aged CSV refs BEFORE deleting their tasks, then drop each file unless another live task
     # still references it (a slower work-type still open) — the same shared-ref guard the media GC uses.
     done_aged = EnrichmentTask.objects.filter(status=TaskStatus.DONE.value, modified_at__lt=cutoff)

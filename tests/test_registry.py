@@ -29,7 +29,7 @@ def test_get_adapter_lazy_import_and_cache():
 
 
 def test_get_adapter_reads_settings_per_call():
-    # Snapshotting at import time would miss a later registry change (finding etap-01).
+    # Snapshotting at import time would miss a later registry change.
     with override_settings(ENRICHMENT_ADAPTERS={"pim": "tests.fake_adapter"}):
         assert get_adapter("pim") is not None
     with override_settings(ENRICHMENT_ADAPTERS={}), pytest.raises(ValueError, match="no enrichment adapter"):

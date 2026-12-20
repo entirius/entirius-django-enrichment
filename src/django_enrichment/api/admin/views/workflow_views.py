@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Admin API — workflows and their runs (contract A4 § 6).
+"""Admin API — workflows and their runs.
 
 Thin layer: parse → `workflow_service` → Response. ZERO Django models imported. A step is approved by
 accepting its proposal (`POST proposals/{id}/accept/`), so runs have no approve endpoint of their own.

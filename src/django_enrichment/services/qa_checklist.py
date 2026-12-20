@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Quick action `check_standard` (contract A4 § 4): one completion checks the text against the profile's
+"""Quick action `check_standard`: one completion checks the text against the profile's
 checklists and answers the problems as `checklist` warnings. It saves no revision — the warnings land on the
 proposal and its latest revision next to the deterministic ones, so `fix_warnings` can correct them.
 """

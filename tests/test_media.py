@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Media intake (etap-08): staging on intake, caps, reject/apply cleanup, multipart API + streaming.
+"""Media intake: staging on intake, caps, reject/apply cleanup, multipart API + streaming.
 
 The fake adapter's `read_current` returns `{}` for the `picture` kind, so intake snapshots `{}` and
 accept sees no drift — the bus mechanics are exercised without a real PIM.

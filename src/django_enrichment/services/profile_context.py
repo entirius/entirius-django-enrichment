@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""The company profile as prompt context (contract A4 § 2): `render(data, task_type, kind) -> (instructions, data)`.
+"""The company profile as prompt context: `render(data, task_type, kind) -> (instructions, data)`.
 
 Sections come from `routing` (the task type, then the kind, then `DEFAULT_ROUTING`), ordered facts → brand →
 the rest (conflict priority). The operator-authored text is the instruction channel (`always_rules` always

@@ -4,7 +4,7 @@
 
 """Kind `compose` — no AI: the article's markdown + its meta data → one document for the target module.
 
-Value (contract A4 § 6): `{language, title, slug, body_markdown, meta, faq}` with `target_kind="document"`;
+Value: `{language, title, slug, body_markdown, meta, faq}` with `target_kind="document"`;
 the target module's adapter creates the document on approval and returns its ref (`result_ref`). The body
 comes from the `{"text"}` input of `body_step`, the meta from the `{"data"}` input of `meta_step`
 (`{title, description, og_title, og_description, slug, faq}`, all optional). With `cover_step` set, the picked

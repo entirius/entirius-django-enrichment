@@ -76,7 +76,7 @@ class Kind:
 
 
 def with_cost(drafts: list[ProposalDraft], cost: Decimal | None) -> list[ProposalDraft]:
-    """Split one toolbox call's cost evenly over the drafts it produced (contract A4 § 1)."""
+    """Split one toolbox call's cost evenly over the drafts it produced."""
     share = None if cost is None or not drafts else (cost / len(drafts)).quantize(_COST_QUANTUM)
     for draft in drafts:
         draft.cost_usd = share

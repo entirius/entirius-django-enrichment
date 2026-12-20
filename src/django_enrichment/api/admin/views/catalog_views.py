@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Admin API — field catalog passthrough (contract A3 § 2): `GET fields/`, `GET languages/`, `POST subjects/resolve/`,
+"""Admin API — field catalog passthrough: `GET fields/`, `GET languages/`, `POST subjects/resolve/`,
 `GET subjects/pictures/`.
 
 Thin layer over `catalog_service`. An adapter without the extra → 404 `NOT_SUPPORTED` (v2 error shape).

@@ -45,7 +45,7 @@ def _proposal(ref: str, status: str, *, kind: str = "attribute_value", reviewed_
 @pytest.mark.django_db
 @pytest.mark.parametrize("mode", ["filter", "csv", "list", "gap"])
 def test_spawn_accepts_every_valid_mode(mode):
-    # csv carries a staged file ref (etap-11); the others don't need one.
+    # csv carries a staged file ref; the others don't need one.
     extra = {"file": "staged-ref.csv", "row_type": "fix-attribute"} if mode == "csv" else {}
     task = task_service.spawn(type="fix-attribute", scope_spec=_scope(mode, **extra))
     assert task.pk is not None
@@ -128,7 +128,7 @@ def test_resolve_targets_gap_mode_uses_find_gaps(fake_adapter):
     assert task_service.resolve_targets(task) == ["gap:missing_feature"]
 
 
-# ── gap-mode dedup/cooldown filter + limit budget (etap-13) ────────────────────────────────
+# ── gap-mode dedup/cooldown filter + limit budget ────────────────────────────────
 
 
 @pytest.mark.django_db

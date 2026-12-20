@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Admin API — company profile (contract A4 § 2): data per scope, versions, restore, status, schema.
+"""Admin API — company profile: data per scope, versions, restore, status, schema.
 
 Thin layer: parse → `profile_service` → Response. ZERO Django models imported. `?channel=` picks the scope
 (blank = the instance). Schema violations → 400 with one detail per path (`data.brand.differentiators.0`).

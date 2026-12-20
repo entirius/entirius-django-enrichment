@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Optional context seams — company profile (contract A4 § 2), memory (§ 3), augmentations (§ 5).
+"""Optional context seams — company profile, memory, augmentations.
 
 Each seam is a callable looked up when it is used; until the module that provides it exists, the seam
 answers "nothing" and the prompt simply has no such section. Expected callables:
@@ -124,6 +124,6 @@ def record_answers(*, run: Any, step: str, value: dict) -> None:
 
 
 def record_context(task: Any, subject_ref: str, context: object) -> None:
-    """Remember the numbers of a subject's source context for the QA number check (contract A4 § 4)."""
+    """Remember the numbers of a subject's source context for the QA number check."""
     if record := _seam(QA_SERVICE, "record_context"):
         record(task, subject_ref, context)

@@ -22,12 +22,12 @@ def compute_locator_hash(target_locator: dict | None) -> str:
 
 
 class ContentProposal(BaseModel):
-    """Row-per-field enrichment result with a generic, module-agnostic target (decision #11).
+    """Row-per-field enrichment result with a generic, module-agnostic target.
 
     The bus owns the target/value/metadata shape; it never interprets `proposed_value` or
     `current_snapshot` (opaque — only the target module's adapter writer reads them). PIM
     specifics (feature_idx, channel, language) live in `target_locator`, not as columns.
-    State transitions / superseding / drift detection live in services (etap-03/04).
+    State transitions / superseding / drift detection live in services.
     """
 
     task = models.ForeignKey(
@@ -52,7 +52,7 @@ class ContentProposal(BaseModel):
     proposed_value = models.JSONField(default=dict, blank=True)
     staged_file = models.CharField(max_length=512, blank=True, default="")
     current_snapshot = models.JSONField(default=dict, blank=True)
-    # Post-apply truth captured by `apply_service` straight after the adapter write (etap-09). It is the
+    # Post-apply truth captured by `apply_service` straight after the adapter write. It is the
     # drift anchor for single-level undo: revert is refused if the live value no longer matches this, so a
     # post-apply edit by someone else is never silently clobbered. Generic (works for text and picture)
     # because it stores the adapter's own `read_current` result, not a per-module shape.
@@ -98,7 +98,7 @@ class ContentProposal(BaseModel):
                 fields=["target_module", "subject_ref", "target_kind", "locator_hash"],
                 name="enr_prop_target_locator_idx",
             ),
-            # Cleanup beat (etap-10) / future partition by status/applied_at.
+            # Cleanup beat / future partition by status/applied_at.
             models.Index(fields=["status", "applied_at"], name="enr_prop_status_applied_idx"),
         ]
 
@@ -107,9 +107,9 @@ class ContentProposal(BaseModel):
         super().save(*args, **kwargs)
 
     def open_staged_file(self):
-        """Open this proposal's staged binary (media — etap-08), returning a Django `File`.
+        """Open this proposal's staged binary (media), returning a Django `File`.
 
-        The decoupling seam (decision D1): a source-module adapter lives OUTSIDE this package
+        The decoupling seam: a source-module adapter lives OUTSIDE this package
         (the PIM adapter is in `django-pim`) and must read the staged bytes without importing
         the bus's `staging_store`. So it calls `proposal.open_staged_file()` — the proposal
         carries its own opener. Raises `ValueError` if there is no staged file.

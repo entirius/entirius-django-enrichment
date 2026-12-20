@@ -5,15 +5,15 @@
 """Apply service — the bus's single write choke point (module-agnostic, drift-aware).
 
 `apply` routes by `proposal.target_module` to the registered adapter's `apply()` — there is no
-`if target_module == "pim"` anywhere. The drift contract (D2) lives here:
+`if target_module == "pim"` anywhere. The drift contract lives here:
 
 - `pending` proposal: re-read the live value; if it diverged from `current_snapshot`, mark the
-  proposal `drifted` and DO NOT write (the CMS re-confirm view, etap-06, asks the operator).
+  proposal `drifted` and DO NOT write (the CMS re-confirm view asks the operator).
 - `drifted` proposal being accepted: the operator has re-confirmed, so refresh `current_snapshot`
   to the live value and write.
 
-The adapter's `apply()` body for PIM lands in `django-pim` (etap-04). Until then the test fake
-implements it in memory, so drift + apply are fully exercised at this stage.
+The adapter's `apply()` body for PIM lives in `django-pim`. The test fake implements it in
+memory, so drift + apply are fully exercised in this module's suite.
 """
 
 import logging
@@ -52,7 +52,7 @@ def _target_missing_error(proposal: ContentProposal) -> ValueError:
 
 
 def _result_ref(outcome: object) -> str:
-    """`adapter.apply` may return `{"subject_ref"}` — the subject it created (contract A4 § 6) — or `{"ref"}`, another
+    """`adapter.apply` may return `{"subject_ref"}` — the subject it created — or `{"ref"}`, another
     object it created (the gallery link of an added picture)."""
     if not isinstance(outcome, dict):
         return ""

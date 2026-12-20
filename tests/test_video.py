@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Product video (Amendment A1): mp4 intake, the toolbox media job calls (respx) and kind `video`."""
+"""Product video: mp4 intake, the toolbox media job calls (respx) and kind `video`."""
 
 import base64
 from types import SimpleNamespace

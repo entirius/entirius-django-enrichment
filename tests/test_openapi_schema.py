@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""OpenAPI schema contract (etap-05).
+"""OpenAPI schema contract.
 
 Pins the admin API surface: every enrichment endpoint is present with the right methods, an
 operationId, and a tag. (Body-component resolution + a warning-free generation are verified in the

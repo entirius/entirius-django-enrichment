@@ -185,7 +185,7 @@ class TaskViewSet(viewsets.ViewSet):
         """Spawn N single-type tasks from one uploaded CSV (`sku,field,type`), grouped by work-type.
 
         The bus stages the file and streams targets lazily at resolve time (the adapter never reads
-        it — decision D1). One file = one channel + one language; rows are grouped by their `type`
+        it). One file = one channel + one language; rows are grouped by their `type`
         column (the work-type → `task.type`)."""
         upload = request.FILES.get("file")
         if upload is None:

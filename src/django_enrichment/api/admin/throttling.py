@@ -27,7 +27,7 @@ class IntakeThrottle(UserRateThrottle):
 
 
 class SpawnThrottle(UserRateThrottle):
-    """Caps task spawning — `POST /tasks/` and `POST /tasks/import-csv/` (etap-11).
+    """Caps task spawning — `POST /tasks/` and `POST /tasks/import-csv/`.
 
     The n8n analyzer loop hits `POST /tasks` repeatedly with a `batch_key` (most calls coalesce into
     an open rolling task rather than create). The auth gate (admin) holds, but the bus runs on a
@@ -48,7 +48,7 @@ class SpawnThrottle(UserRateThrottle):
 
 
 class BulkActionThrottle(UserRateThrottle):
-    """Caps the mass-mutating bulk endpoints (accept/undo/reject — etap-09).
+    """Caps the mass-mutating bulk endpoints (accept/undo/reject).
 
     Each call mutates the whole filtered set (and can fan out a Celery canvas hitting the source
     module per row). The auth gate (admin) holds, but the bus runs on a service account, so a leaked

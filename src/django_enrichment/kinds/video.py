@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Kind `video` — a short product video from one of the subject's pictures (Amendment A1).
+"""Kind `video` — a short product video from one of the subject's pictures.
 
 Without `params.picture_ref` the picture comes from the adapter's optional
 `main_picture(*, subject_ref, channel) -> (bytes, mime)`; with it, from the optional

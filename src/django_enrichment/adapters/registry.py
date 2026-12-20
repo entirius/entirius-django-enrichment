@@ -8,7 +8,7 @@
 
     ENRICHMENT_ADAPTERS = {"pim": "django_pim.services.enrichment_adapter"}
 
-`get_adapter` reads `django.conf.settings` **on every call** (finding etap-01): the PIM
+`get_adapter` reads `django.conf.settings` **on every call**: the PIM
 adapter self-registers later, so a constant snapshotted at import time would diverge from
 the live settings. The import itself is cached by dotted path — re-pointing the registry in
 tests (`override_settings`) yields a fresh adapter without a stale cache hit.

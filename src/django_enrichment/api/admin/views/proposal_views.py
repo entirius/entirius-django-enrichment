@@ -155,7 +155,7 @@ class ProposalViewSet(viewsets.ViewSet):
 
     def get_throttles(self):
         # Worker-traffic paths (text intake + media upload) are throttled; so are the mass-mutating
-        # bulk endpoints (etap-09 — each call can fan a canvas over the source module). Operator
+        # bulk endpoints (each call can fan a canvas over the source module). Operator
         # single-row review (accept/reject/list) is not throttled.
         if self.action in ("create", "upload_media"):
             return [IntakeThrottle()]
@@ -390,7 +390,7 @@ class ProposalViewSet(viewsets.ViewSet):
         responses={200: BulkUndoResponse},
     )
     def bulk_undo(self, request: Request) -> Response:
-        """Revert the filtered APPLIED set — single-level undo, drift-blocked per item (etap-09)."""
+        """Revert the filtered APPLIED set — single-level undo, drift-blocked per item."""
         try:
             data = BulkUndoRequest(**request.data)
         except ValidationError as exc:

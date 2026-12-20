@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Periodic gap autospawn (etap-13) — `enrichment.gap_autospawn`.
+"""Periodic gap autospawn — `enrichment.gap_autospawn`.
 
 Runs every active `auto=True` SpawnRule through `run_rule`. Per-rule dedup (the deterministic
 `gaprule:` batch_key + open/in_progress lookup) and the probe-before-spawn live in the service,
