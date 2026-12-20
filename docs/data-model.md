@@ -27,8 +27,8 @@ the size of the catalogue.
 | `cost_usd` / `cost_breakdown` / `cost_complete` | Decimal (null) / JSON / Bool | Cost ledger (contract A4 § 1), written only by `cost_service.charge`: sum of the costs the toolbox reported, per source `{completion, translate, seo, media}` (decimal strings); `cost_complete` turns false once a call reported no cost or failed after its request left. Null = nothing known — an unknown cost is never counted as 0. |
 | `errors` | JSON | Why subjects failed: `[{subject_ref, code, error_id, message?, exception?}]`, first 20 (`task_service.ERRORS_CAP`). `code` = a stable code (toolbox error code, `TIMEOUT`, `PICTURE_UNREADABLE`, ... - `docs/api.md` § Failure codes) or `INTERNAL_ERROR`, never exception text; `error_id` finds the trace in the `process` log; `exception` (only with `INTERNAL_ERROR`) is the exception class name. |
 
-`in_progress` is a soft anti-dup marker (worker claimed it) — **not** a lease. No retry, dead-letter,
-DAG or priorities. The moment it needs those it's `django_workflows`, a separate module.
+The task itself carries no lease. After commit it is planned into `WorkUnit`s (see Work queue below): leases,
+attempts and retry backoff live on the unit, and the task status is derived from its units (`task_progress_service`).
 
 ## ContentProposal
 

@@ -45,7 +45,7 @@ ENRICHMENT_ADAPTERS = {"pim": "django_pim.services.enrichment_adapter"}
 ```
 
 `ENRICHMENT_ADAPTERS` is the one setting a working installation needs; the other `ENRICHMENT_*` settings
-are listed with their defaults in https://github.com/entirius/entirius-django-enrichment/blob/develop/AGENTS.md (section Settings).
+are listed with their defaults in https://github.com/entirius/entirius-django-enrichment/blob/develop/docs/settings.md.
 
 For variant-aware QA, configure `ENRICHMENT_GROUNDING_SOURCES` with a dotted provider callable per
 target module. A provider reads verified source material for the exact subject and channel. It returns
@@ -107,6 +107,9 @@ The worker then pulls the task and posts proposals to `api/enrichment/v2/admin/p
 ## Documentation
 
 - Overview: https://github.com/entirius/entirius-django-enrichment/blob/develop/docs/index.md
+- Architecture: https://github.com/entirius/entirius-django-enrichment/blob/develop/docs/architecture.md
+- Settings: https://github.com/entirius/entirius-django-enrichment/blob/develop/docs/settings.md
+- Gotchas: https://github.com/entirius/entirius-django-enrichment/blob/develop/docs/gotchas.md
 - Data model: https://github.com/entirius/entirius-django-enrichment/blob/develop/docs/data-model.md
 - Admin API: https://github.com/entirius/entirius-django-enrichment/blob/develop/docs/api.md
 - Service contracts: https://github.com/entirius/entirius-django-enrichment/blob/develop/docs/services.md
