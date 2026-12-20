@@ -15,7 +15,7 @@ not this module's. `applied → reverted` is terminal; re-applying means a fresh
 
 It's module-agnostic the same way apply is — it routes by `proposal.target_module` to the adapter's
 `revert()`. The PIM adapter (in `django-pim`) restores text via read-merge-write (+ inheritance
-override) and pictures by re-linking the old `Picture` (kept in the pool until the etap-10 cleanup
+override) and pictures by re-linking the old `Picture` (kept in the pool until the retention cleanup
 beat GC-s it). The bus never knows which.
 
 ### Drift-blocked undo
@@ -50,7 +50,7 @@ The canvas (`tasks/apply_tasks.dispatch_canvas`) splits the id list into `ENRICH
 (default 500) chunks. Each chunk is a `apply_chunk_task` (apply or revert, by `op`); a `chord`
 callback (`finalize_batch_task`) sums the per-chunk result lists into batch totals once the group
 finishes — "counts via chords". Per-chunk memory is bounded because the `proposal_service` core
-streams with `.iterator()` instead of materialising the whole chunk (research R3: `bulk_update`/large
+streams with `.iterator()` instead of materialising the whole chunk (`bulk_update`/large
 querysets eat memory; batch with `iterator()`).
 
 ```
@@ -87,11 +87,11 @@ wins.
 ## Boundary
 
 Single-level undo only. Multi-level history, rollback chains, and `bulk_update`-trigger capture are
-`django-history` (separate track). Undo expires with retention: once the etap-10 cleanup beat GC-s the
+`django-history` (separate track). Undo expires with retention: once the retention cleanup beat GC-s the
 old PIM `Picture` (or prunes the proposal), the way back is gone — the live value stays in PIM (that's
 the content), only the ability to undo disappears.
 
-## Retention (etap-10)
+## Retention
 
 One knob — **`ENRICHMENT_RETENTION_DAYS` (default 30)** — is the undo window, the retention window,
 and the storage upper bound all at once. The table and the staging store hold roughly `X` days of

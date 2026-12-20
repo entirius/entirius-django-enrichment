@@ -10,10 +10,10 @@ does not care where a task came from — five surfaces feed the same backend, th
 | Surface | When | `scope_spec` | Notes |
 |---------|------|--------------|-------|
 | **CSV import** | bulk, off-line, ops | `{mode:"csv", module, file:<staged ref>, channel, language, row_type}` | one file = one channel + one language; rows grouped by `type` → N single-type tasks |
-| **PIM ProductList** bulk-action | "these 200 from a category" | `{mode:"filter", ...}` or a selection list | munin-gated (etap-06) |
-| **PIM ProductDetail** button | "this one, now" | one-SKU `list` | munin-gated (etap-06) |
+| **PIM ProductList** bulk-action | "these 200 from a category" | `{mode:"filter", ...}` or a selection list | munin-gated |
+| **PIM ProductDetail** button | "this one, now" | one-SKU `list` | munin-gated |
 | **API-analyzer** (n8n loop) | incremental, programmatic | `{mode:"list", refs:[...]}` + `batch_key` | find-or-append: coalesces into one rolling task |
-| **Gap spawn** (SpawnRule, etap-13) | quality gaps → tasks, manual "Run now" or auto beat | `{mode:"gap", module, check, params, scope}` + `batch_key="gaprule:<rule>"` | lazy `find_gaps` resolve; dedup/cooldown filter; limit budget |
+| **Gap spawn** (SpawnRule) | quality gaps → tasks, manual "Run now" or auto beat | `{mode:"gap", module, check, params, scope}` + `batch_key="gaprule:<rule>"` | lazy `find_gaps` resolve; dedup/cooldown filter; limit budget |
 
 ## CSV import (`POST /tasks/import-csv/`)
 
@@ -47,10 +47,10 @@ All N tasks share **one** staged file; each streams only its own rows.
 the uploaded file's name. The bus — not the
 adapter — parses it: `task_service.resolve_targets` reads the staged CSV line by line for
 `mode:csv`, filters to the task's `row_type`, and returns one page (`CSV_PAGE_SIZE`) of
-`{subject_ref, field}` at a time. The source adapter never imports `staging_store` (decision D1);
+`{subject_ref, field}` at a time. The source adapter never imports `staging_store`;
 CSV is a generic bus concept, not a PIM one.
 
-**Cleanup.** The retention beat (etap-10) drops the staged CSV when its done tasks age out — guarded
+**Cleanup.** The retention beat drops the staged CSV when its done tasks age out — guarded
 so a slower work-type still `open`/`in_progress` keeps the shared file alive (`csv_staged_deleted`
 in the prune counts).
 
@@ -84,7 +84,7 @@ POST /proposals/                      worker submits a proposal per target/field
 PATCH /tasks/{id}/  {status:done}     worker closes the task
 ```
 
-## Gap spawn (`SpawnRule`, etap-13)
+## Gap spawn (`SpawnRule`)
 
 A `SpawnRule` maps one module-side quality check (`check_key` — for PIM that's a
 `GapDefinition.key`; a plain string, no FK, no local validation) to a work-type. Two triggers run

@@ -17,10 +17,10 @@ source modules only through `adapters.get_adapter` — never an `import django_p
 > entirius-docs. This section is the in-repo contract reference.
 
 An adapter is a **module** exposing five duck-typed callables (plus an optional sixth,
-`release_undo_anchor`, for cleanup-time GC of an external undo anchor — etap-10). The Protocol is
+`release_undo_anchor`, for cleanup-time GC of an external undo anchor). The Protocol is
 documentary (not enforced) so a source module registers a dotted path without importing anything from
 `django-enrichment`. The first real adapter is PIM —
-`django_pim.services.enrichment_adapter` (etap-04, see django-pim `docs/enrichment-adapter.md`);
+`django_pim.services.enrichment_adapter` (see django-pim `docs/enrichment-adapter.md`);
 the test fake (`tests/fake_adapter.py`) implements the contract in memory for the bus's own suite.
 
 | Callable | Side | Role |
@@ -29,11 +29,11 @@ the test fake (`tests/fake_adapter.py`) implements the contract in memory for th
 | `find_gaps(check, params, scope) -> list` | READ | named quality check → candidates (`mode: "gap"`) |
 | `read_current(*, subject_ref, target_kind, target_locator) -> dict` | READ | authoritative current value → `current_snapshot` (diff/drift/undo) |
 | `apply(proposal) -> None` | WRITE | write `proposed_value` into the module — the only write path |
-| `revert(proposal) -> None` | WRITE | restore `current_snapshot` (undo, etap-09) |
+| `revert(proposal) -> None` | WRITE | restore `current_snapshot` (undo) |
 
 **Registry (DIP).** `get_adapter(target_module)` reads `settings.ENRICHMENT_ADAPTERS` on every call
-(a snapshot taken at import time would miss the PIM adapter's later self-registration — finding
-etap-01), lazy-imports the dotted path, and caches by path. Missing key → `ValueError`.
+(a snapshot taken at import time would miss the PIM adapter's later self-registration),
+lazy-imports the dotted path, and caches by path. Missing key → `ValueError`.
 
 ```python
 ENRICHMENT_ADAPTERS = {"pim": "django_pim.services.enrichment_adapter"}
@@ -41,25 +41,24 @@ ENRICHMENT_ADAPTERS = {"pim": "django_pim.services.enrichment_adapter"}
 
 ## `scope_spec` shape
 
-`EnrichmentTask` has no `target_module` column (model frozen in etap-02), so the adapter key and the
+`EnrichmentTask` has no `target_module` column (by design), so the adapter key and the
 resolution mode live in the opaque `scope_spec` JSON, interpreted by `task_service`:
 
 ```python
 {"mode": "list",   "module": "pim", "refs": ["SKU-1", ...]}
 {"mode": "filter", "module": "pim", ...module-side filter keys...}
-{"mode": "csv",    "module": "pim", "file": "<staging ref>"}          # streamed in etap-11
+{"mode": "csv",    "module": "pim", "file": "<staging ref>"}          # streamed by the bus
 {"mode": "gap",    "module": "pim", "check": "missing_feature", "params": {}, "scope": {}}
 ```
 
-`module` is **required** (keys the registry). The etap-05 request schema must carry it.
+`module` is **required** (keys the registry). The request schema carries it.
 
-### `filter ⇄ gap` (decision PO, etap-03)
+### `filter ⇄ gap`
 
 `filter` and `gap` are the same family — find targets via a module-side query. `resolve_targets`
 routes `gap → adapter.find_gaps` and `filter`/`csv`/`list` → `adapter.resolve_targets`. `filter` is a
-**simplified `gap`** (no named check). The `gap` mode is wired into the contract now; the real PIM
-`find_gaps` catalogue lands in etap-04 / `pim-quality-score`. The test fake implements both, so the
-routing is proven at this stage.
+**simplified `gap`** (no named check). The PIM `find_gaps` catalogue lives in django-pim
+(its quality gaps, `GapDefinition`). The test fake implements both, so the routing is proven without it.
 
 ## `task_service`
 
@@ -89,16 +88,16 @@ routing is proven at this stage.
 | `accept(proposal, *, user=None)` | Delegate to `apply_service.apply` (drift-aware write). |
 | `reject(proposal, reason, *, user=None)` | `→ rejected` + reason + audit. |
 | `apply_many(proposal_ids, *, user_id=None)` | Sync core: per-row apply, returns `{applied, drifted, failed}`. Called by the Celery task and directly by tests. |
-| `bulk_accept(filters, *, user=None)` | **Async** — resolve filtered `pending` ids, dispatch `apply_proposals_task.delay(ids, user_id)`, return `{enqueued}`. Constrained to `pending` (drifted needs the conscious per-item re-confirm, D2). |
+| `bulk_accept(filters, *, user=None)` | **Async** — resolve filtered `pending` ids, dispatch `apply_proposals_task.delay(ids, user_id)`, return `{enqueued}`. Constrained to `pending` (drifted needs the conscious per-item re-confirm). |
 | `bulk_reject(filters, reason, *, user=None)` | **Sync** — single `.update()` over pending rows, returns `{rejected}`. |
 
-## `apply_service` (write choke point + drift, D2)
+## `apply_service` (write choke point + drift)
 
 `apply(proposal, *, user=None)` routes by `proposal.target_module` to the adapter — zero
 `if target_module == "pim"`. Drift contract:
 
 - `pending` + live value diverged from `current_snapshot` → refresh `current_snapshot`, mark
-  `drifted`, **do not write** (CMS re-confirm view, etap-06).
+  `drifted`, **do not write** (the CMS has a re-confirm view).
 - `drifted` being accepted → the operator re-confirmed: refresh `current_snapshot` to live, then
   write.
 - no drift → `adapter.apply(proposal)` → `applied` (+ `applied_at`, `reviewed_by`).
@@ -107,11 +106,11 @@ The module write and the status flip run in one `transaction.atomic()` — a cra
 leave the source mutated but the proposal still pending (double-apply risk). In-process adapters
 share this transaction; an adapter doing external non-DB writes can't be rolled back (its concern).
 
-The PIM adapter's `apply()` body lives in `django-pim` (etap-04). The bus suite still drives drift +
+The PIM adapter's `apply()` body lives in `django-pim`. The bus suite still drives drift +
 apply through the in-memory fake (no django-pim dependency in this module's tests); the real PIM
 read-merge-write + inheritance-override path is tested in django-pim `tests/test_enrichment_adapter.py`.
 
-## Work queue (plan 23)
+## Work queue
 
 | Service | Role |
 |---|---|
@@ -139,6 +138,6 @@ plans the task. The host schedules `enrichment.reap` every 60 s (`CELERY_BEAT_SC
 
 `bulk_accept` dispatches `tasks/apply_tasks.apply_proposals_task` (a one-liner over `apply_many`).
 The host service registers the task and its queue and wires `config_from_object`. Tests force the
-current Celery app eager (`conftest._celery_eager`). Mass apply via Celery canvas (chunks/chords +
-`bulk_update` over `iterator()`, 10k+ without OOM) is etap-09; batch-intake (throttle, 100k POSTs) is
-etap-09 too.
+current Celery app eager (`conftest._celery_eager`). Mass apply runs via a Celery canvas (chunks/chords +
+`bulk_update` over `iterator()`, 10k+ without OOM; [scale-and-undo.md](scale-and-undo.md)); batch-intake
+(throttle, 100k POSTs) is not built.
